@@ -82,9 +82,32 @@ if [ "$DRY" != "1" ] && ! $DOCKER compose version >/dev/null 2>&1; then
 fi
 ok "Docker is ready."
 
+# Turns the compose file's Docker volumes into normal folders under $1 (used on ZimaOS,
+# where the data then shows up in the Files app). Reads stdin, writes stdout.
+to_folders() {
+  local base="${1%/}"
+  sed -e "s|- zomboid-data:/home/steam/Zomboid |- ${base}/server:/home/steam/Zomboid |" \
+      -e "s|- zomboid-data:/zomboid |- ${base}/server:/zomboid |" \
+      -e "s|- portal-data:/data |- ${base}/portal:/data |" \
+      -e "s|- zomboid-backups:/backups |- ${base}/backups:/backups |" \
+      -e '/^volumes:$/,/^$/d' \
+      -e "s|^name: zomboid$|# Data folders: ${base}/server (world, settings), ${base}/portal, ${base}/backups\\nname: zomboid|"
+}
+
+IS_ZIMA=0
+if [ -d /DATA ] && { [ -d /var/lib/casaos ] || grep -qiE 'zima|casaos' /etc/os-release 2>/dev/null; }; then IS_ZIMA=1; fi
+FOLDERS="${ZP_FOLDERS:-}"             # a folder for the data, or "no" for Docker volumes
+if [ "$IS_ZIMA" = "1" ]; then
+  ok "ZimaOS / CasaOS detected."
+  [ -n "${ZP_DIR:-}" ] || DIR="/DATA/AppData/zomboid-portal"
+  [ -n "$FOLDERS" ] || FOLDERS="auto"
+fi
+
 # --- 2. Folder and compose file -------------------------------------------------
 DIR="$(ask "Install folder" "$DIR")"
-mkdir -p "$DIR"
+if ! mkdir -p "$DIR" 2>/dev/null || [ ! -w "$DIR" ]; then   # e.g. /DATA/AppData belongs to root
+  if ! { $SUDO mkdir -p "$DIR" && $SUDO chown "$(id -u):$(id -g)" "$DIR"; }; then die "Cannot create $DIR"; fi
+fi
 cd "$DIR"
 if [ -f docker-compose.yml ]; then
   warn "There is already a docker-compose.yml in $DIR."
@@ -100,6 +123,15 @@ if [ ! -f docker-compose.yml ]; then
     cp "$SRC/docker-compose.yml" docker-compose.yml
   else
     curl -fsSL "$REPO_RAW/docker-compose.yml" -o docker-compose.yml || die "Could not download docker-compose.yml"
+  fi
+  if [ "$FOLDERS" = "auto" ]; then
+    if yes_no "Keep the world, settings and backups in normal folders inside $DIR (you see them in the Files app)?"; then FOLDERS="$DIR"; else FOLDERS="no"; fi
+  fi
+  if [ -n "$FOLDERS" ] && [ "$FOLDERS" != "no" ]; then
+    FOLDERS="$(cd "$FOLDERS" 2>/dev/null && pwd || echo "$FOLDERS")"
+    to_folders "$FOLDERS" < docker-compose.yml > docker-compose.yml.new && mv docker-compose.yml.new docker-compose.yml
+    $SUDO mkdir -p "$FOLDERS/server" "$FOLDERS/portal" "$FOLDERS/backups"
+    ok "Data folders: $FOLDERS/server (world and settings), $FOLDERS/portal, $FOLDERS/backups"
   fi
   ok "docker-compose.yml saved in $DIR"
 fi
@@ -181,7 +213,7 @@ cat <<EOF
   In Project Zomboid: Join → Add server → IP $IP, port 16261.
 
   Useful commands (run them in $DIR):
-    docker compose ps          see what is running
-    docker compose logs -f     see the logs
-    docker compose pull && docker compose up -d     update everything
+    ${DOCKER} compose ps          see what is running
+    ${DOCKER} compose logs -f     see the logs
+    ${DOCKER} compose pull && ${DOCKER} compose up -d     update everything
 EOF

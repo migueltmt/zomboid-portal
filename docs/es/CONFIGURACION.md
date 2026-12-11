@@ -53,7 +53,7 @@ Para volver al valor `MEMORY` del compose, borra `.portal/memory` de los datos d
 
 ## Dónde están los datos
 
-Tres volúmenes de Docker guardan todo aunque se actualicen o recreen los contenedores:
+Con `docker-compose.yml`, tres volúmenes de Docker guardan todo aunque se actualicen o recreen los contenedores (en ZimaOS, mira la sección siguiente):
 
 | Volumen | Contenido |
 |---|---|
@@ -63,16 +63,17 @@ Tres volúmenes de Docker guardan todo aunque se actualicen o recreen los conten
 
 Los ves con `docker volume ls`. Lo más fácil para sacar archivos es **Backups → Descargar** en el portal.
 
-### ¿Prefieres carpetas normales?
+### Carpetas normales (ZimaOS)
 
-Cambia los nombres de volumen por rutas, por ejemplo en ZimaOS:
+En ZimaOS, el instalador y [`docker-compose.zimaos.yml`](../../docker-compose.zimaos.yml) usan carpetas normales:
 
-```yaml
-    volumes:
-      - /DATA/AppData/zomboid/server:/home/steam/Zomboid
-```
+| Carpeta | Contenido |
+|---|---|
+| `/DATA/AppData/zomboid-portal/server` | El mundo, la configuración, las cuentas de jugadores y los logs (los comparten el juego y el portal) |
+| `/DATA/AppData/zomboid-portal/portal` | Contraseña del portal (cifrada), historial, actividad, lista de mods, horario |
+| `/DATA/AppData/zomboid-portal/backups` | Los `.zip` de los backups |
 
-y la misma ruta para el `/zomboid` del portal. Usa **la misma carpeta** en los dos servicios.
+En cualquier otro Linux también puedes pedirle carpetas al instalador: `ZP_FOLDERS=/ruta/a/la/carpeta bash install.sh`.
 
 ## Build 41 (legacy)
 

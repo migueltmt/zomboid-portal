@@ -1,0 +1,112 @@
+# ============================================================================
+#  zomboid-portal — Project Zomboid dedicated server + web control panel
+#  https://github.com/migueltmt/zomboid-portal
+#
+#  1. Change the 3 values marked  >>> CHANGE <<<  below.
+#  2. Run:  docker compose up -d
+#  3. Open  http://<this-computer's-IP>:8090  and create your portal password.
+#
+#  Everything else works as it is. Full guide: README.md
+# ============================================================================
+
+# Data folders: /DATA/AppData/zomboid-portal/server (world, settings), /DATA/AppData/zomboid-portal/portal, /DATA/AppData/zomboid-portal/backups
+name: zomboid
+
+services:
+
+  # --- The game server ------------------------------------------------------
+  zomboid:
+    image: danixu86/project-zomboid-dedicated-server:latest
+    container_name: zomboid-server
+    restart: unless-stopped
+    environment:
+      SERVERNAME: "MyZomboidServer"                 # >>> CHANGE <<< your server's name (letters and numbers, no spaces)
+      ADMINPASSWORD: "change-me-admin-password"     # >>> CHANGE <<< password of the in-game "admin" account
+      RCONPASSWORD: "change-me-rcon-password"       # >>> CHANGE <<< any long random text (the portal uses it; you never type it)
+      MEMORY: "4096m"                               # RAM for the game (starting value; change it later from the portal's Dashboard)
+      SELF_MANAGED_MODS: "true"                     # lets the portal manage mods. Keep it "true"
+      TZ: "America/New_York"                        # your time zone (list: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)
+    # Starts the game normally. If you changed the RAM in the portal, it uses that value
+    # (a file with only a number like "6144m"; anything else is ignored).
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        f=/home/steam/Zomboid/.portal/memory
+        if [ -f "$$f" ]; then
+          m=$$(head -c 16 "$$f" | tr -d '[:space:]')
+          if [[ "$$m" =~ ^[0-9]{3,6}m$$ ]]; then export MEMORY="$$m"; unset MIN_MEMORY MAX_MEMORY; echo "[portal] RAM for the game: $$m"; fi
+        fi
+        exec /server/scripts/entry.sh "$$@"
+      - zomboid
+    ports:
+      - "16261:16261/udp"                           # game port: forward it on your router for friends outside your home
+      - "16262:16262/udp"                           # game port: forward it on your router too
+    volumes:
+      - /DATA/AppData/zomboid-portal/server:/home/steam/Zomboid            # the world, settings and player accounts
+    networks:
+      - zomboid
+
+  # --- The web control panel ------------------------------------------------
+  portal:
+    image: ghcr.io/migueltmt/zomboid-portal:latest
+    container_name: zomboid-portal
+    restart: unless-stopped
+    depends_on:
+      - zomboid
+      - docker-guard
+    environment:
+      TZ: "America/New_York"                        # same time zone as above (used for backup times)
+    ports:
+      - "8090:8080"                                 # the portal: http://<IP>:8090 — do NOT forward this port on your router
+    volumes:
+      - /DATA/AppData/zomboid-portal/server:/zomboid                       # the same server files, to edit settings and make backups
+      - /DATA/AppData/zomboid-portal/portal:/data                           # portal password, player history, settings
+      - /DATA/AppData/zomboid-portal/backups:/backups                    # backup .zip files
+    networks:
+      - zomboid
+      - guard
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]          # only what is needed to edit and restore the server's files
+    security_opt: ["no-new-privileges:true"]
+
+  # --- The docker guard -----------------------------------------------------
+  # Lets the portal see (details and CPU/RAM use), stop, start and set the CPU limit of ONLY
+  # the game server container, and nothing else on this computer.
+  # It has no access to the internet or to your home network.
+  docker-guard:
+    image: wollomatic/socket-proxy:1
+    container_name: zomboid-docker-guard
+    restart: unless-stopped
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    command:
+      - "-listenip=0.0.0.0"
+      - "-allowfrom=zomboid-portal"
+      - "-allowGET=/(v[0-9.]+/)?containers/zomboid-server/(json|stats)"
+      - "-allowPOST=/(v[0-9.]+/)?containers/zomboid-server/(start|stop|update)"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - guard
+
+networks:
+  zomboid: {}
+  guard:
+    internal: true
+
+# Shows the portal nicely in ZimaOS / CasaOS (ignored everywhere else).
+x-casaos:
+  main: portal
+  index: /
+  port_map: "8090"
+  scheme: http
+  title:
+    en_us: Zomboid Portal
+  description:
+    en_us: Project Zomboid dedicated server with a web control panel.
+  category: Gaming
+  author: migueltmt

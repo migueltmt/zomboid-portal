@@ -24,7 +24,7 @@ Then: [first start](#first-start) · [open the ports on your router](#play-from-
 
 ### Option A — from the dashboard (no terminal)
 
-1. Open [`docker-compose.yml`](../../docker-compose.yml) on GitHub and press **Copy raw file** (the copy icon).
+1. Open [`docker-compose.zimaos.yml`](../../docker-compose.zimaos.yml) on GitHub and press **Copy raw file** (the copy icon). This version keeps everything in `/DATA/AppData/zomboid-portal/` (`server/`, `portal/`, `backups/`), so you see the world, settings and backups in the **Files** app.
 2. In ZimaOS open **App Store**, then **Custom install** (top right) and choose **Import** (the "Docker Compose" tab).
 3. Paste the file.
 4. Change the three values marked `>>> CHANGE <<<`:
@@ -37,7 +37,15 @@ Then: [first start](#first-start) · [open the ports on your router](#play-from-
 
 ### Option B — from the ZimaOS terminal (SSH)
 
-ZimaOS is Linux, so the installer works there too. Open a terminal (Settings → SSH, or the web terminal) and run the [Linux](#linux) command. The apps also appear in the ZimaOS dashboard.
+ZimaOS is Linux, so the installer works there too. Open a terminal (Settings → SSH, or the web terminal) and run the [Linux](#linux) command. On ZimaOS it installs in `/DATA/AppData/zomboid-portal/` with the data in normal folders (`server/`, `portal/`, `backups/`) that you see in the **Files** app. To update later:
+
+```bash
+cd /DATA/AppData/zomboid-portal
+sudo docker compose pull
+sudo docker compose up -d
+```
+
+Installed this way, the apps are not listed in the ZimaOS App Store, but they run the same.
 
 ---
 

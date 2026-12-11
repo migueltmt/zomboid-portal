@@ -53,7 +53,7 @@ To go back to the `MEMORY` value of the compose file, delete `.portal/memory` fr
 
 ## Where the data is
 
-Three Docker volumes keep everything when containers are updated or recreated:
+With `docker-compose.yml`, three Docker volumes keep everything when containers are updated or recreated (on ZimaOS, see the next section):
 
 | Volume | Contents |
 |---|---|
@@ -63,16 +63,17 @@ Three Docker volumes keep everything when containers are updated or recreated:
 
 See them with `docker volume ls`. The easiest way to take files out is **Backups → Download** in the portal.
 
-### Prefer normal folders?
+### Normal folders (ZimaOS)
 
-Replace the volume names with folder paths, for example on ZimaOS:
+On ZimaOS the installer and [`docker-compose.zimaos.yml`](../../docker-compose.zimaos.yml) use normal folders instead:
 
-```yaml
-    volumes:
-      - /DATA/AppData/zomboid/server:/home/steam/Zomboid
-```
+| Folder | Contents |
+|---|---|
+| `/DATA/AppData/zomboid-portal/server` | The world, settings, player accounts, logs (the game and the portal share it) |
+| `/DATA/AppData/zomboid-portal/portal` | Portal password (hashed), history, activity, mods list, schedule |
+| `/DATA/AppData/zomboid-portal/backups` | Backup `.zip` files |
 
-and the same path for the portal's `/zomboid`. Use the **same folder** in both services.
+On any other Linux you can ask the installer for folders too: `ZP_FOLDERS=/path/to/folder bash install.sh`.
 
 ## Build 41 (legacy)
 
