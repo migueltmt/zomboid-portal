@@ -22,9 +22,22 @@ services:
       SERVERNAME: "MyZomboidServer"                 # >>> CHANGE <<< your server's name (letters and numbers, no spaces)
       ADMINPASSWORD: "change-me-admin-password"     # >>> CHANGE <<< password of the in-game "admin" account
       RCONPASSWORD: "change-me-rcon-password"       # >>> CHANGE <<< any long random text (the portal uses it; you never type it)
-      MEMORY: "4096m"                               # RAM for the game. 4096m is fine for up to ~8 players
+      MEMORY: "4096m"                               # RAM for the game (starting value; change it later from the portal's Dashboard)
       SELF_MANAGED_MODS: "true"                     # lets the portal manage mods. Keep it "true"
       TZ: "America/New_York"                        # your time zone (list: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)
+    # Starts the game normally. If you changed the RAM in the portal, it uses that value
+    # (a file with only a number like "6144m"; anything else is ignored).
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        f=/home/steam/Zomboid/.portal/memory
+        if [ -f "$$f" ]; then
+          m=$$(head -c 16 "$$f" | tr -d '[:space:]')
+          if [[ "$$m" =~ ^[0-9]{3,6}m$$ ]]; then export MEMORY="$$m"; unset MIN_MEMORY MAX_MEMORY; echo "[portal] RAM for the game: $$m"; fi
+        fi
+        exec /server/scripts/entry.sh "$$@"
+      - zomboid
     ports:
       - "16261:16261/udp"                           # game port: forward it on your router for friends outside your home
       - "16262:16262/udp"                           # game port: forward it on your router too
@@ -57,8 +70,9 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   # --- The docker guard -----------------------------------------------------
-  # Lets the portal see, stop and start ONLY the game server container, and nothing else
-  # on this computer. It has no access to the internet or to your home network.
+  # Lets the portal see (details and CPU/RAM use), stop, start and set the CPU limit of ONLY
+  # the game server container, and nothing else on this computer.
+  # It has no access to the internet or to your home network.
   docker-guard:
     image: wollomatic/socket-proxy:1
     container_name: zomboid-docker-guard
@@ -71,8 +85,8 @@ services:
     command:
       - "-listenip=0.0.0.0"
       - "-allowfrom=zomboid-portal"
-      - "-allowGET=/(v[0-9.]+/)?containers/zomboid-server/json"
-      - "-allowPOST=/(v[0-9.]+/)?containers/zomboid-server/(start|stop)"
+      - "-allowGET=/(v[0-9.]+/)?containers/zomboid-server/(json|stats)"
+      - "-allowPOST=/(v[0-9.]+/)?containers/zomboid-server/(start|stop|update)"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:

@@ -13,7 +13,7 @@ Almost everything is changed **from the portal** (Server, World, Mods, Backups).
 | `SERVERNAME` | Name of the server and of its files (`<name>.ini`, the world folder). Letters, numbers, `-` and `_`. **Changing it later starts a new world** (the old one stays on disk). | `FriendsServer` |
 | `ADMINPASSWORD` | Password of the in-game `admin` account. It is used when the server is created the first time. | a long password |
 | `RCONPASSWORD` | Password the portal uses to send commands. Never typed by you; the portal reads it from the container. | random text |
-| `MEMORY` | RAM for the game. `4096m` is fine for up to ~8 players; give 6–8 GB for more players or many mods. | `6144m` |
+| `MEMORY` | Starting RAM for the game. `4096m` is fine for up to ~8 players. After installing, change it from the Dashboard (see below). | `6144m` |
 | `SELF_MANAGED_MODS` | Must stay `"true"` so the portal can manage mods. | `"true"` |
 | `TZ` | Time zone (for logs). [List of time zones](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). | `Europe/Madrid` |
 
@@ -32,6 +32,17 @@ After changing the compose file, apply it with:
 ```bash
 docker compose up -d
 ```
+
+## RAM and CPU cores (from the Dashboard)
+
+The Dashboard shows the live CPU and RAM use of the game server, and lets you change:
+
+* **RAM for the server** (2 GB up to your computer's RAM minus 2 GB). The game reserves this memory when it starts, so the change **applies on the next restart**; the portal offers to restart right away.
+* **CPU cores** (*All*, or 1 up to your computer's cores). This is a Docker limit and **changes at once**, without a restart.
+
+How it works: the compose file starts the game through a short wrapper. If the file `.portal/memory` exists in the server data (the portal writes it, it only holds a value like `6144m`), the wrapper uses it instead of `MEMORY`; anything else in that file is ignored. The CPU limit is kept by the portal: if the container is re-created (for example after `docker compose up -d` with a new image), the portal puts the limit back within a minute.
+
+To go back to the `MEMORY` value of the compose file, delete `.portal/memory` from the server data and restart.
 
 ## Ports
 

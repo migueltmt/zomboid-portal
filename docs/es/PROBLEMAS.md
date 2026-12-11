@@ -52,7 +52,7 @@ Mira [Mods → Problemas](MODS.md#problemas).
 
 ## El servidor se reinicia solo o va muy lento
 
-* Falta RAM: sube `MEMORY` (y revisa que el equipo la tenga libre).
+* Falta RAM: súbela en el Panel (*Recursos del servidor*) y reinicia, y revisa que el equipo la tenga libre.
 * Muchos mods o jugadores: 6–8 GB.
 
 ## Los tiempos de los jugadores se ven raros

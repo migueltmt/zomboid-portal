@@ -75,8 +75,12 @@ class FakeDocker:
 
     def __init__(self, path, name="zomboid-server", env=None):
         self.path, self.name, self.running = path, name, True
-        self.env = env or ["SERVERNAME=TestServer", "RCONPASSWORD=rconpass", "SELF_MANAGED_MODS=true"]
+        self.env = env or ["SERVERNAME=TestServer", "RCONPASSWORD=rconpass", "SELF_MANAGED_MODS=true", "MEMORY=4096m"]
         self.calls = []
+        self.nano_cpus = 0
+        self.jitter = False   # the dev server makes the CPU / RAM numbers move
+        self.started = time.time() - 3600 * 4
+        self.bodies = []
         fake = self
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -91,11 +95,18 @@ class FakeDocker:
 
             def do_GET(self):
                 if self.path.split("?")[0].endswith(f"/containers/{fake.name}/json"):
-                    started = time.strftime("%Y-%m-%dT%H:%M:%S.000000000Z", time.gmtime(time.time() - 3600 * 4))
+                    started = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(fake.started)) + "." + f"{fake.started % 1:.9f}"[2:] + "Z"
                     self._send(200, {"State": {"Running": fake.running, "Status": "running" if fake.running else "exited",
                                                "StartedAt": started},
-                                     "Config": {"Env": fake.env},
+                                     "Config": {"Env": fake.env}, "HostConfig": {"NanoCpus": fake.nano_cpus},
                                      "NetworkSettings": {"Networks": {"zomboid": {"IPAddress": "127.0.0.1"}}}})
+                elif self.path.split("?")[0].endswith(f"/containers/{fake.name}/stats"):
+                    import random
+                    busy = random.randint(800_000_000, 2_200_000_000) if fake.jitter else 1_000_000_000
+                    mem = random.randint(3_300, 3_600) if fake.jitter else 3_500
+                    self._send(200, {"cpu_stats": {"cpu_usage": {"total_usage": 2_000_000_000 + busy}, "system_cpu_usage": 100_000_000_000, "online_cpus": 8},
+                                     "precpu_stats": {"cpu_usage": {"total_usage": 2_000_000_000}, "system_cpu_usage": 96_000_000_000},
+                                     "memory_stats": {"usage": mem * 1048576, "stats": {"inactive_file": 300 * 1048576}}})
                 else:
                     self._send(403, {"message": "blocked"})
 
@@ -107,7 +118,14 @@ class FakeDocker:
                     self._send(204)
                 elif p.endswith(f"/containers/{fake.name}/start"):
                     fake.running = True
+                    fake.started = time.time()
                     self._send(204)
+                elif p.endswith(f"/containers/{fake.name}/update"):
+                    n = int(self.headers.get("Content-Length") or 0)
+                    body = json.loads(self.rfile.read(n) or b"{}")
+                    fake.bodies.append(body)
+                    fake.nano_cpus = int(body.get("NanoCpus", 0))
+                    self._send(200, {"Warnings": []})
                 else:
                     self._send(403, {"message": "blocked"})
 

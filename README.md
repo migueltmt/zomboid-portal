@@ -12,13 +12,13 @@ You get the game server **and** a control panel you open in your browser. Nothin
 
 | | |
 |---|---|
-| **Dashboard** | Server status, uptime, players online, next and last backup, recent activity. Save, restart and message everyone with one click. |
+| **Dashboard** | Server status, uptime, players online, live CPU and RAM use, next and last backup, recent activity. Change the server's RAM and CPU cores. Save, restart and message everyone with one click. |
 | **Players** | Who is online and for how long, total play time, sessions, last seen. Kick, ban, unban and change roles. |
 | **Mods** | Paste a Steam Workshop link: the portal finds the mod's name and Mod IDs, warns you about Build 41-only mods, and writes everything in the right Build 42 format. Reorder, turn on/off, check for updates. |
 | **Server & World** | Every option of the server `.ini` and the world `SandboxVars.lua`, with switches, menus and search. Undo before restarting. |
 | **Console & logs** | Run any server command. Live log with filters (connections, warnings, errors) and the noise hidden. |
 | **Backups** | One-click backups, automatic backups on a schedule, download, and safe restore (it stops the server, keeps a safety copy, restores, and starts it again). |
-| **Safe by design** | Password set on first launch, brute-force lock-out, CSRF protection, and a "docker guard" so the panel can only stop/start the game server — nothing else on your computer. |
+| **Safe by design** | Password set on first launch, brute-force lock-out, CSRF protection, and a "docker guard" so the panel can only manage the game server container — nothing else on your computer. |
 | **English & Spanish** | Switch language at any time. Works on phones too. |
 
 ![Players](docs/images/players.png)
@@ -65,7 +65,7 @@ Step by step for each system: **[docs/en/INSTALL.md](docs/en/INSTALL.md)**.
 
 * **zomboid-server** — the game, using [Danixu's dedicated server image](https://github.com/Danixu/project-zomboid-server-docker).
 * **portal** — this project (Python/Flask). It reads the server name and RCON password from the game container by itself.
-* **docker-guard** — [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy), configured so the portal can only inspect, stop and start the game container.
+* **docker-guard** — [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy), configured so the portal can only inspect, read the CPU/RAM use of, stop, start and set the CPU limit of the game container.
 
 ## Documentation
 

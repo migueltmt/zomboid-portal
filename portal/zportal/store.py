@@ -13,6 +13,12 @@ def now() -> datetime:
     return datetime.now(config.TZ)
 
 
+def parse_dt(text: str) -> datetime:
+    """ISO time written by now(); naive values are taken as the portal's time zone."""
+    d = datetime.fromisoformat(text)
+    return d if d.tzinfo else d.replace(tzinfo=config.TZ)
+
+
 def read_json(path: Path, default):
     try:
         return json.loads(Path(path).read_text(encoding="utf-8"))

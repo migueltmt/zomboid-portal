@@ -4,8 +4,8 @@ import shutil
 
 from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
-from . import (activity, backups, config, control, dockerapi, i18n, jobs, logs, mods, options, players, security,
-               server, store)
+from . import (activity, backups, config, control, dockerapi, i18n, jobs, logs, mods, options, players, resources,
+               security, server, store)
 
 bp = Blueprint("views", __name__)
 SAFE_USER = re.compile(r"^[^\s\"';|&$`\\]{1,64}$")
@@ -109,6 +109,7 @@ def dashboard():
     nxt = backups.next_run(sched)
     last = next((b for b in backups.all_backups()), None)
     return render_template("dashboard.html", page="dashboard", st=status_data(), snap=snap, srv=server.info(),
+                           res=resources.settings(),
                            activity=[i18n.activity_view(g.lang, a) for a in activity.recent(7)], next_backup=nxt, last_backup=last, sched=sched,
                            pending=sum(len(v) for v in options.pending().values()) + (1 if mods.state().get("pending") else 0))
 
@@ -181,6 +182,39 @@ def api_status():
     snap = players.snapshot()
     st = status_data()
     return ok(state=st["state"], uptime=st["uptime"], online=len(snap["online"]))
+
+
+@bp.route("/api/resources")
+@security.login_required
+def api_resources():
+    u = resources.usage()
+    s = resources.settings()
+    return ok(cpu=u["cpu"], mem_mb=u["mem_mb"], host=u["host"], ram_mb=s["ram_mb"], applied_mb=s["applied_mb"],
+              pending=s["pending"], cores=s["cores"], cores_now=s["cores_now"], limits=s["limits"])
+
+
+@bp.post("/api/resources")
+@security.login_required
+def api_resources_save():
+    d = request.get_json(silent=True) or {}
+    try:
+        ram = d.get("ram_gb")
+        cores = d.get("cores")
+        r = resources.save(ram_gb=None if ram is None else int(ram), cores=None if cores is None else int(cores))
+    except (TypeError, ValueError) as exc:
+        lim = resources.limits()
+        if str(exc) == "cores":
+            return fail("err_res_cores", n=lim["cores"])
+        return fail("err_res_ram", lo=lim["min_gb"], hi=lim["max_gb"])
+    except dockerapi.DockerError as exc:
+        return fail("err_docker", 502, error=str(exc))
+    if r["cores_changed"]:
+        c = int(cores)
+        activity.add("option", "act_cores_all" if c == 0 else "act_cores", n=c)
+    if r["ram_changed"]:
+        activity.add("option", "act_ram", n=int(ram))
+    return ok(ram_changed=r["ram_changed"], cores_changed=r["cores_changed"],
+              msg=T("toast_res_cores") if r["cores_changed"] and not r["ram_changed"] else T("toast_res_saved"))
 
 
 @bp.route("/api/job")

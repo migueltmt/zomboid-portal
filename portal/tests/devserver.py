@@ -15,6 +15,7 @@ from fakes import FakeDocker, FakeRcon, make_world  # noqa: E402
 root = Path(os.environ.get("DEV_ROOT") or tempfile.mkdtemp(prefix="zp-dev-"))
 rcon = FakeRcon(players=["Domel", "Survivor_92", "KnoxKid"])
 docker = FakeDocker(str(root / "docker.sock"))
+docker.jitter = True
 if not (root / "zomboid").exists():
     make_world(root / "zomboid", port=rcon.port)
 else:  # keep the world, point it at the new fake RCON port

@@ -12,13 +12,13 @@ Obtienes el servidor del juego **y** un panel de control que abres en el navegad
 
 | | |
 |---|---|
-| **Panel** | Estado del servidor, tiempo encendido, jugadores en línea, próximo y último backup, actividad reciente. Guardar, reiniciar y mandar un mensaje a todos con un clic. |
+| **Panel** | Estado del servidor, tiempo encendido, jugadores en línea, uso de CPU y RAM en vivo, próximo y último backup, actividad reciente. Cambia la RAM y los núcleos del servidor. Guardar, reiniciar y mandar un mensaje a todos con un clic. |
 | **Jugadores** | Quién está conectado y desde hace cuánto, tiempo total, sesiones, última vez. Expulsar, banear, desbanear y cambiar roles. |
 | **Mods** | Pega un enlace del Steam Workshop: el portal encuentra el nombre y los Mod IDs, te avisa si el mod es solo de la 41 y escribe todo en el formato correcto de la 42. Ordenar, activar/desactivar, buscar actualizaciones. |
 | **Servidor y Mundo** | Todas las opciones del `.ini` y del `SandboxVars.lua`, con interruptores, menús y buscador. Deshacer antes de reiniciar. |
 | **Consola y logs** | Ejecuta cualquier comando. Log en vivo con filtros (conexiones, avisos, errores) y sin el ruido. |
 | **Backups** | Backups con un clic, automáticos por horario, descarga y restauración segura (detiene el servidor, guarda una copia de seguridad, restaura y lo vuelve a encender). |
-| **Seguro** | Contraseña creada al primer inicio, bloqueo por intentos fallidos, protección CSRF y un "portero" de Docker para que el panel solo pueda detener/arrancar el servidor del juego, nada más de tu equipo. |
+| **Seguro** | Contraseña creada al primer inicio, bloqueo por intentos fallidos, protección CSRF y un "portero" de Docker para que el panel solo pueda manejar el contenedor del juego, nada más de tu equipo. |
 | **Inglés y español** | Cambia el idioma cuando quieras. Funciona también en el teléfono. |
 
 ## Inicio rápido
@@ -52,7 +52,7 @@ Paso a paso para cada sistema: **[docs/es/INSTALACION.md](docs/es/INSTALACION.md
 
 * **zomboid-server**: el juego, con la [imagen de Danixu](https://github.com/Danixu/project-zomboid-server-docker).
 * **portal**: este proyecto (Python/Flask). Lee solo el nombre del servidor y la contraseña RCON del contenedor del juego.
-* **docker-guard**: [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy), configurado para que el portal solo pueda ver, detener y arrancar el contenedor del juego.
+* **docker-guard**: [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy), configurado para que el portal solo pueda ver, leer el uso de CPU/RAM, detener, arrancar y poner el límite de CPU del contenedor del juego.
 
 ## Documentación
 

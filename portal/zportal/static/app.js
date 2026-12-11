@@ -116,13 +116,90 @@
   // Pages refresh their numbers by themselves, unless you are typing or a dialog is open.
   function softRefresh(seconds) {
     setInterval(() => {
-      const busy = ($("#dlg") && $("#dlg").open) || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+      const busy = ($("#dlg") && $("#dlg").open) || document.body.dataset.dirty === "1" || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
       if (!busy && !document.hidden) location.reload();
     }, seconds * 1000);
   }
 
   // ---------------------------------------------------------------- pages
   if (page === "dashboard") softRefresh(45);
+
+  // ---------------------------------------------------------------- dashboard: CPU / RAM
+  const use = $("#res-use");
+  if (use) {
+    const total = +use.dataset.total || 1;
+    // The page reloads itself now and then: keep the last minutes of CPU history across reloads.
+    let hist = [];
+    try { hist = JSON.parse(sessionStorage.getItem("zp-cpu") || "[]").filter((v) => typeof v === "number").slice(-24); } catch (e) { hist = []; }
+    const spark = $("#cpu-spark");
+    const fmt = (n) => (Math.round(n * 10) / 10).toString();
+    async function sample() {
+      if (document.hidden) return;
+      let j;
+      try { const r = await fetch("/api/resources", { headers: { "X-CSRF-Token": CSRF } }); j = await r.json(); } catch (e) { return; }
+      if (!j || j.ok === false) return;
+      if (j.cpu == null && j.mem_mb == null) { $("#ram-sub").textContent = T("res_no_data"); return; }
+      if (j.cpu != null) {
+        $("#cpu-v").textContent = Math.round(j.cpu);
+        hist.push(j.cpu); while (hist.length > 24) hist.shift();
+        try { sessionStorage.setItem("zp-cpu", JSON.stringify(hist)); } catch (e) { /* private mode */ }
+        spark.replaceChildren(...hist.map((v) => { const s = document.createElement("span"); s.style.height = Math.max(4, v) + "%"; if (v > 80) s.className = "hi"; return s; }));
+      }
+      $("#cpu-sub").textContent = j.cores_now ? T("res_cores_some", { n: j.cores_now, total }) : T("res_cores_all", { total });
+      const maxGb = j.applied_mb ? j.applied_mb / 1024 : 0;
+      if (maxGb) $("#ram-max").textContent = fmt(maxGb);
+      if (j.mem_mb != null) {
+        const gb = j.mem_mb / 1024;
+        $("#ram-v").textContent = fmt(gb);
+        const pct = maxGb ? Math.min(100, Math.round((gb / maxGb) * 100)) : 0;
+        const m = $("#ram-meter"); m.setAttribute("aria-valuenow", pct); $("#ram-fill").style.width = pct + "%";
+        m.className = "meter" + (pct > 90 ? " red" : pct > 75 ? " amber" : "");
+      }
+      if (j.host && j.host.ram_mb) $("#ram-sub").textContent = T("res_host", { total: Math.round(j.host.ram_mb / 1024), free: fmt(j.host.free_mb / 1024) });
+      const pend = $("#res-pending");
+      if (pend) { pend.hidden = !j.pending; pend.textContent = T("res_pending", { n: Math.round(j.ram_mb / 1024) }); }
+    }
+    sample(); setInterval(sample, 5000);
+  }
+
+  const rf = $("#res-form");
+  if (rf) {
+    const lo = +rf.dataset.min, hi = +rf.dataset.max, warn = +rf.dataset.warn;
+    let saved = { ram: +rf.dataset.ram, cores: +rf.dataset.cores };
+    let draft = { ...saved };
+    const draw = () => {
+      $("#ram-draft").textContent = draft.ram + " GB";
+      $("#ram-warn").hidden = !(draft.ram > warn);
+      $("#ram-down").disabled = draft.ram <= lo; $("#ram-up").disabled = draft.ram >= hi;
+      $$("#cores button").forEach((b) => b.setAttribute("aria-checked", +b.dataset.n === draft.cores ? "true" : "false"));
+      const clean = draft.ram === saved.ram && draft.cores === saved.cores;
+      $("#res-save").disabled = clean; $("#res-discard").disabled = clean;
+      document.body.dataset.dirty = clean ? "" : "1";
+    };
+    $("#ram-down").addEventListener("click", () => { draft.ram = Math.max(lo, draft.ram - 1); draw(); });
+    $("#ram-up").addEventListener("click", () => { draft.ram = Math.min(hi, draft.ram + 1); draw(); });
+    $("#cores").addEventListener("click", (e) => { const b = e.target.closest("button[data-n]"); if (b) { draft.cores = +b.dataset.n; draw(); } });
+    $("#cores").addEventListener("keydown", (e) => {
+      if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+      e.preventDefault(); draft.cores = Math.max(0, Math.min(+rf.dataset.total, draft.cores + (e.key === "ArrowRight" ? 1 : -1))); draw();
+      const b = $(`#cores button[data-n="${draft.cores}"]`); if (b) b.focus();
+    });
+    $("#res-discard").addEventListener("click", () => { draft = { ...saved }; draw(); });
+    $("#res-save").addEventListener("click", async () => {
+      const body = {};
+      if (draft.ram !== saved.ram) body.ram_gb = draft.ram;
+      if (draft.cores !== saved.cores) body.cores = draft.cores;
+      let j;
+      try { j = await api("/api/resources", body); } catch (e) { return; }
+      saved = { ...draft }; draw();
+      if (j.ram_changed) {
+        const pend = $("#res-pending"); if (pend) { pend.hidden = false; pend.textContent = T("res_pending", { n: draft.ram }); }
+        if ((await ask({ title: T("ask_res_restart", { n: draft.ram }), text: T("ask_res_restart_text"), ok: T("btn_restart_now"), danger: true })) === null) { toast(j.msg); return; }
+        try { await api("/api/action", { act: "restart" }); pollJobSoon(); } catch (e) { /* shown */ }
+      } else toast(j.msg);
+    });
+    draw();
+  }
 
   if (page === "players") {
     let tab = "online", sel = null;

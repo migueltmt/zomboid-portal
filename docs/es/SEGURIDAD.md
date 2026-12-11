@@ -22,11 +22,13 @@
 
 ## El portero de Docker
 
-Para detener, arrancar y reiniciar el juego, el portal necesita Docker. Darle el socket de Docker directamente le daría el control de **todo el equipo**. En su lugar, el contenedor `docker-guard` ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)) se pone en medio y deja pasar exactamente tres cosas:
+Para detener, arrancar y reiniciar el juego, mostrar su uso de CPU/RAM y limitar sus núcleos, el portal necesita Docker. Darle el socket de Docker directamente le daría el control de **todo el equipo**. En su lugar, el contenedor `docker-guard` ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)) se pone en medio y deja pasar exactamente esto, y solo para el contenedor `zomboid-server`:
 
-* ver el contenedor `zomboid-server` (`GET /containers/zomboid-server/json`)
+* verlo (`GET /containers/zomboid-server/json`)
+* leer su uso de CPU y memoria en vivo (`GET …/stats`)
 * detenerlo (`POST …/stop`)
 * arrancarlo (`POST …/start`)
+* cambiar sus límites de recursos (`POST …/update`), para la opción de núcleos. El update de Docker solo cambia límites como CPU, memoria y política de reinicio: no puede agregar carpetas, puertos ni permisos.
 
 Todo lo demás (otros contenedores, crear contenedores, leer archivos del equipo) se rechaza. El portero no tiene internet ni acceso a tu red de casa (está en una red `internal` que solo comparte con el portal), corre con el disco en solo lectura y sin permisos especiales, y solo le responde al portal.
 

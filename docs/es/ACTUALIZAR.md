@@ -35,6 +35,10 @@ docker compose pull portal
 docker compose up -d portal
 ```
 
+## De 1.0 a 1.1 (CPU/RAM en el Panel)
+
+La versión 1.1 necesita el `docker-compose.yml` nuevo: el juego arranca con un pequeño envoltorio (para que el portal pueda cambiar su RAM) y el portero de Docker deja pasar dos cosas más (el uso en vivo y el límite de CPU). Copia el bloque `entrypoint:` del servicio `zomboid` y las dos líneas `-allow…` de `docker-guard` del [compose nuevo](../../docker-compose.yml) al tuyo, y luego corre `docker compose pull` y `docker compose up -d`. Mientras no lo hagas, el Panel dice que no tiene datos, y cambiar los núcleos muestra "the docker guard refused the request".
+
 ## Un `docker-compose.yml` más nuevo
 
 Las versiones nuevas de este proyecto pueden cambiar el compose. Compara el tuyo con el [nuevo](../../docker-compose.yml), copia tus tres valores (`SERVERNAME`, `ADMINPASSWORD`, `RCONPASSWORD`) y cualquier cambio que hayas hecho, y ejecuta `docker compose up -d`. Las notas de cada versión dicen cuándo hace falta.

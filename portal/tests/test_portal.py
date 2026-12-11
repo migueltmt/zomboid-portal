@@ -142,6 +142,39 @@ def test_console_and_logs(client):
     assert "spam" in kinds and "err" in kinds
 
 
+def test_resources_monitor_and_limits(client):
+    from zportal import config, resources
+    j = client.get("/api/resources").get_json()
+    assert j["ok"] and j["cpu"] == 25.0 and j["mem_mb"] == 3200
+    assert j["ram_mb"] == 4096 and not j["pending"] and j["cores"] == 0 and j["limits"]["cores"] >= 1
+    lim = j["limits"]
+    # out of range values are refused
+    assert not post(client, "/api/resources", {"ram_gb": 1}).get_json()["ok"]
+    assert not post(client, "/api/resources", {"cores": lim["cores"] + 1}).get_json()["ok"]
+    # cores change at once through docker update
+    r = post(client, "/api/resources", {"cores": 1}).get_json()
+    assert r["ok"] and r["cores_changed"] and DOCKER.bodies[-1] == {"NanoCpus": 1_000_000_000}
+    assert client.get("/api/resources").get_json()["cores_now"] == 1
+    # RAM goes to the file the start-up wrapper reads, and waits for a restart
+    r = post(client, "/api/resources", {"ram_gb": 2}).get_json()
+    assert r["ok"] and r["ram_changed"]
+    assert (config.PZ_DATA / ".portal" / "memory").read_text().strip() == "2048m"
+    j = client.get("/api/resources").get_json()
+    assert j["pending"] and j["ram_mb"] == 2048 and j["applied_mb"] == 4096
+    assert post(client, "/api/action", {"act": "restart"}).get_json()["ok"]
+    assert wait_job(client)["state"] == "done"
+    j = client.get("/api/resources").get_json()
+    assert not j["pending"] and j["applied_mb"] == 2048
+    # a re-created container lost its CPU limit: the background check puts it back
+    DOCKER.nano_cpus = 0
+    resources.keep_cores()
+    assert DOCKER.nano_cpus == 1_000_000_000
+    post(client, "/api/resources", {"cores": 0})
+    assert DOCKER.nano_cpus == 0
+    assert "Server resources" in client.get("/").get_data(as_text=True)
+
+
+
 def test_login_lockout(app):
     c = app.test_client()
     for _ in range(5):

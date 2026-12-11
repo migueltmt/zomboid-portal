@@ -179,3 +179,25 @@ dialog textarea.inp{min-height:90px;font:14px Inter,sans-serif}
 .mob-brand{display:none;align-items:center;justify-content:space-between;gap:10px}
 .mob-brand .lg{display:flex;align-items:center;gap:10px;font-family:var(--head);font-weight:700;text-transform:uppercase}
 .mob-brand .logo{width:34px;height:34px;flex-basis:34px;border-radius:9px}
+
+/* resources */
+.res-use{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.sp{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.live{font-size:12px;color:var(--mut2)}
+.spark{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:10px}
+.spark span{flex:1;background:#2A3A1C;border-radius:2px;min-height:3px}.spark span.hi{background:#5A2A2A}.spark span:last-child{background:var(--acc)}
+.meter{height:10px;border-radius:99px;background:#232A31;margin-top:20px;overflow:hidden}
+.meter div{height:100%;width:0;background:var(--acc);border-radius:99px;transition:width .4s}
+.meter.amber div{background:var(--amber)}.meter.red div{background:var(--red)}
+#res-form{padding:20px}
+.res-cols{display:flex;flex-wrap:wrap;gap:24px 48px;margin-top:18px}.res-cols>div{flex:1 1 300px}
+.res-cols .lbl{font-weight:600}.res-cols .help{margin:4px 0 12px;color:var(--mut);font-size:13px}
+.stepper{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.stepper .btn.icon{font-size:20px}
+.stepper output{font-family:var(--head);font-size:26px;font-weight:600;min-width:90px;text-align:center}
+.warn-txt{margin:10px 0 0;color:#F2D18A;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{height:40px;min-width:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--card2);color:var(--tx2);font:600 14px Inter,sans-serif;cursor:pointer}
+.chips button[aria-checked="true"]{border-color:var(--acc);background:var(--acc-bg);color:var(--acc)}
+.res-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.pill.amber{background:#3A2E14;color:#F2D18A}.pill.amber::before{display:none}

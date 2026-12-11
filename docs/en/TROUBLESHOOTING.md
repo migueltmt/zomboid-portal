@@ -52,7 +52,7 @@ See [Mods → Problems](MODS.md#problems).
 
 ## The server restarts by itself or is very slow
 
-* Not enough RAM: raise `MEMORY` (and check the computer has it free).
+* Not enough RAM: raise it on the Dashboard (*Server resources*) and restart, and check the computer has it free.
 * Many mods or players: 6–8 GB.
 
 ## "Player times" look wrong

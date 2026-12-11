@@ -13,7 +13,7 @@ Casi todo se cambia **desde el portal** (Servidor, Mundo, Mods, Backups). El com
 | `SERVERNAME` | Nombre del servidor y de sus archivos (`<nombre>.ini`, la carpeta del mundo). Letras, números, `-` y `_`. **Si lo cambias después, empieza un mundo nuevo** (el viejo queda guardado). | `ServidorAmigos` |
 | `ADMINPASSWORD` | Contraseña de la cuenta `admin` dentro del juego. Se usa al crear el servidor la primera vez. | una contraseña larga |
 | `RCONPASSWORD` | Contraseña con la que el portal manda comandos. No la escribes tú; el portal la lee del contenedor. | texto al azar |
-| `MEMORY` | RAM para el juego. `4096m` va bien hasta ~8 jugadores; dale 6–8 GB para más jugadores o muchos mods. | `6144m` |
+| `MEMORY` | RAM inicial para el juego. `4096m` va bien hasta ~8 jugadores. Después de instalar, cámbiala desde el Panel (ver abajo). | `6144m` |
 | `SELF_MANAGED_MODS` | Tiene que quedar en `"true"` para que el portal maneje los mods. | `"true"` |
 | `TZ` | Zona horaria (para los logs). [Lista de zonas](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). | `America/Santo_Domingo` |
 
@@ -32,6 +32,17 @@ Después de cambiar el compose, aplícalo con:
 ```bash
 docker compose up -d
 ```
+
+## RAM y núcleos de CPU (desde el Panel)
+
+El Panel muestra el uso de CPU y RAM del servidor en vivo, y te deja cambiar:
+
+* **RAM para el servidor** (de 2 GB hasta la RAM de tu equipo menos 2 GB). El juego reserva esa memoria al arrancar, así que el cambio **se aplica en el próximo reinicio**; el portal te ofrece reiniciar en ese momento.
+* **Núcleos de CPU** (*Todos*, o de 1 hasta los núcleos de tu equipo). Es un límite de Docker y **cambia al instante**, sin reiniciar.
+
+Cómo funciona: el compose arranca el juego con un pequeño envoltorio. Si existe el archivo `.portal/memory` en los datos del servidor (lo escribe el portal y solo tiene un valor como `6144m`), el envoltorio lo usa en lugar de `MEMORY`; cualquier otra cosa en ese archivo se ignora. El límite de CPU lo mantiene el portal: si el contenedor se recrea (por ejemplo con `docker compose up -d` y una imagen nueva), el portal vuelve a ponerlo en menos de un minuto.
+
+Para volver al valor `MEMORY` del compose, borra `.portal/memory` de los datos del servidor y reinicia.
 
 ## Puertos
 

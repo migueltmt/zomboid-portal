@@ -1,5 +1,5 @@
-"""Talks to Docker through the "docker guard", which only allows looking at,
-starting and stopping the game server container."""
+"""Talks to Docker through the "docker guard", which only allows looking at the game
+server container (details and live usage), starting and stopping it, and changing its CPU limit."""
 import http.client
 import json
 import re
@@ -39,12 +39,17 @@ def _connection(timeout):
     raise DockerError(f"DOCKER_HOST must start with tcp:// or unix:// (got {host!r})")
 
 
-def call(method: str, path: str, timeout: float = 30):
+def call(method: str, path: str, timeout: float = 30, body=None):
     if not NAME_RE.match(config.PZ_CONTAINER):
         raise DockerError("PZ_CONTAINER is not a valid container name")
     try:
         conn = _connection(timeout)
-        conn.request(method, path, headers={"Host": "docker"})
+        headers = {"Host": "docker"}
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
+        conn.request(method, path, body=data, headers=headers)
         resp = conn.getresponse()
         body = resp.read()
         conn.close()
@@ -84,8 +89,9 @@ def state() -> dict:
         started = None
         raw = st.get("StartedAt") or ""
         if raw and not raw.startswith("0001"):
-            try:  # e.g. 2026-12-11T05:02:12.123456789Z
-                started = datetime.fromisoformat(raw[:19] + "+00:00")
+            m = re.match(r"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(\.\d{1,6})?", raw)  # e.g. 2026-12-11T05:02:12.123456789Z
+            try:
+                started = datetime.fromisoformat(m.group(1) + (m.group(2) or ".0").ljust(7, "0")[:7] + "+00:00") if m else None
             except ValueError:
                 started = None
         return {"available": True, "running": bool(st.get("Running")), "status": st.get("Status", "?"),
@@ -112,4 +118,16 @@ def stop(timeout: int = 120):
 def start():
     forget()
     call("POST", f"/containers/{config.PZ_CONTAINER}/start", timeout=60)
+    forget()
+
+
+def stats():
+    """One sample of the container's CPU and memory use (Docker waits about a second to compare)."""
+    return call("GET", f"/containers/{config.PZ_CONTAINER}/stats?stream=false", timeout=15)
+
+
+def set_cpus(cores: int):
+    """Limit the container to this many CPU cores (0 = no limit). Takes effect at once."""
+    forget()
+    call("POST", f"/containers/{config.PZ_CONTAINER}/update", timeout=30, body={"NanoCpus": int(cores) * 1_000_000_000})
     forget()

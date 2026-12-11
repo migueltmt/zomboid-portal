@@ -22,11 +22,13 @@
 
 ## The docker guard
 
-To stop, start and restart the game, the portal needs Docker. Giving it the Docker socket directly would give it control of the **whole computer**. Instead, the `docker-guard` container ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)) sits in between and allows exactly three requests:
+To stop, start and restart the game, show its CPU/RAM use and limit its CPU cores, the portal needs Docker. Giving it the Docker socket directly would give it control of the **whole computer**. Instead, the `docker-guard` container ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)) sits in between and allows exactly these requests, and only for the `zomboid-server` container:
 
-* look at the `zomboid-server` container (`GET /containers/zomboid-server/json`)
+* look at it (`GET /containers/zomboid-server/json`)
+* read its live CPU and memory use (`GET …/stats`)
 * stop it (`POST …/stop`)
 * start it (`POST …/start`)
+* change its resource limits (`POST …/update`), used for the CPU cores setting. Docker's update can only change limits such as CPU, memory and restart policy: it cannot add folders, ports or privileges.
 
 Everything else (other containers, creating containers, reading files of the computer) is refused. The guard has no internet and no access to your home network (an `internal` network shared only with the portal), runs with a read-only file system and no capabilities, and only answers the portal.
 

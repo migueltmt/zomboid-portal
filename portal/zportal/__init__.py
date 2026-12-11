@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from flask import Flask, g, request
 
-from . import backups, config, i18n, jobs, players, security, server, store
+from . import backups, config, i18n, jobs, players, resources, security, server, store
 
 
 def create_app():
@@ -59,6 +59,7 @@ def _background():
             if time.time() - last_poll >= config.PLAYERS_POLL_SECONDS:
                 last_poll = time.time()
                 players.poll()
+                resources.keep_cores()
             s = backups.load_schedule()
             nxt = backups.next_run(s)
             if nxt and store.now() >= nxt and not jobs.busy():
