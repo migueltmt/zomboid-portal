@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ t('nav_dashboard') }}{% endblock %}
+{% block main %}
+<header class="top">
+  <div>
+    <div class="row" style="align-items:center;gap:12px"><h1>{{ t('nav_dashboard') }}</h1><span class="pill {{ st.state }}">{{ t('state_' + st.state) }}</span></div>
+    <p>{% if st.uptime is not none %}{{ t('up_since', time=fmt_dur(st.uptime)) }}{% elif st.state == 'stopped' %}{{ t('stopped_hint') }}{% else %}{{ t('starting_hint') }}{% endif %}</p>
+  </div>
+  <div class="row" style="gap:10px">
+    <button class="btn" data-act="save">{{ icon('save') }}{{ t('btn_save_world') }}</button>
+    <button class="btn danger" data-act="restart">{{ icon('restart') }}{{ t('btn_restart') }}</button>
+    <button class="btn primary" data-act="message">{{ icon('megaphone') }}{{ t('btn_message_all') }}</button>
+  </div>
+</header>
+
+{% if srv.default_passwords %}
+<div class="banner" style="background:#2A1414;border-color:#6A2A2A;color:#F4B4B4"><div class="msg">{{ icon('warn', 20) }}<span>{{ t('default_passwords', names=srv.default_passwords|join(', ')) }}</span></div></div>
+{% endif %}
+<section class="stats" aria-label="{{ t('summary') }}">
+  <div class="card stat"><div class="k">{{ t('stat_online') }}</div><div class="v">{{ snap.online|length }}</div>
+    <div class="s">{{ t('stat_known', n=snap.all|rejectattr('banned')|list|length) }}</div></div>
+  <div class="card stat"><div class="k">{{ t('stat_uptime') }}</div><div class="v">{{ fmt_dur(st.uptime) if st.uptime is not none else '—' }}</div>
+    <div class="s">{{ t('state_' + st.state) }}</div></div>
+  <a class="card stat" href="/backups"><div class="k">{{ t('stat_next_backup') }}</div><div class="v">{{ fmt_time(next_backup) if next_backup else '—' }}</div>
+    <div class="s">{% if not sched.enabled %}{{ t('sched_off') }}{% elif sched.mode == 'times' %}{{ t('sched_at', times=sched.times) }}{% else %}{{ t('sched_every', n=sched.every_hours|round(2)|string|replace('.0','')) }}{% endif %}</div></a>
+  <a class="card stat" href="/backups"><div class="k">{{ t('stat_last_backup') }}</div><div class="v">{{ fmt_ago(last_backup.when) if last_backup else '—' }}</div>
+    <div class="s">{% if last_backup %}{{ last_backup.size }} · {{ t('kind_' + last_backup.kind) }}{% else %}{{ t('no_backups_yet') }}{% endif %}</div></a>
+</section>
+
+<div class="row">
+  <section class="card flush grow2" aria-labelledby="po">
+    <div class="head"><h2 id="po">{{ t('online_players') }}</h2><a href="/players" style="font-size:14px;font-weight:500;text-decoration:none">{{ t('see_all') }} →</a></div>
+    {% if snap.online %}
+    <div class="tw"><table class="t">
+      <thead><tr><th scope="col" style="width:36%">{{ t('col_player') }}</th><th scope="col" style="width:16%">{{ t('col_joined') }}</th><th scope="col" style="width:16%">{{ t('col_session') }}</th><th scope="col" style="width:12%">{{ t('col_total') }}</th><th scope="col" class="r" style="width:20%">{{ t('col_actions') }}</th></tr></thead>
+      <tbody>
+      {% for p in snap.online %}
+      <tr><td><div class="who"><span class="avatar c{{ loop.index0 % 5 }}">{{ p.name[0]|upper }}</span><div><b>{{ p.name }}</b><small class="role-{{ p.role }}">{{ t('role_' + p.role) }}</small></div></div></td>
+        <td class="mut">{{ fmt_time(p.since) }}</td><td class="big">{{ fmt_dur(p.session) }}</td><td class="mut">{{ fmt_dur(p.total) }}</td>
+        <td class="r"><div class="acts"><button class="btn icon" title="{{ t('btn_kick') }}" aria-label="{{ t('btn_kick') }} {{ p.name }}" data-act="kick" data-user="{{ p.name }}">{{ icon('kick') }}</button><button class="btn icon danger" title="{{ t('btn_ban') }}" aria-label="{{ t('btn_ban') }} {{ p.name }}" data-act="ban" data-user="{{ p.name }}">{{ icon('ban') }}</button></div></td></tr>
+      {% endfor %}
+      </tbody></table></div>
+    {% else %}<p class="empty">{{ t('nobody_online') if st.state == 'online' else t('server_not_answering') }}</p>{% endif %}
+  </section>
+
+  <section class="card grow1" aria-labelledby="ac">
+    <h2 id="ac" style="margin-bottom:16px">{{ t('recent_activity') }}</h2>
+    {% if activity %}<div class="feed">
+      {% for a in activity %}<div class="it"><span class="dot {{ a.color }}"></span><div>{{ a.text }}<small>{{ fmt_when(a.when) }}</small></div></div>{% endfor %}
+    </div>{% else %}<p class="mut small" style="margin:0">{{ t('no_activity') }}</p>{% endif %}
+  </section>
+</div>
+
+<section class="card" aria-label="{{ t('services') }}" style="display:flex;flex-wrap:wrap;gap:12px 32px;font-size:14px;color:var(--tx2);align-items:center;padding:16px 20px">
+  <span class="row" style="gap:8px;align-items:center"><span class="dot {{ 'green' if st.docker.running else ('red' if st.docker.available else 'amber') }}"></span>{{ t('svc_container_' + ('on' if st.docker.running else ('off' if st.docker.available else 'unknown'))) }}</span>
+  <span class="row" style="gap:8px;align-items:center"><span class="dot {{ 'green' if st.rcon else 'red' }}"></span>{{ t('svc_rcon_ok') if st.rcon else t('svc_rcon_no') }}</span>
+  <span class="row" style="gap:8px;align-items:center"><span class="dot {{ 'green' if sched.enabled else 'grey' }}"></span>{{ t('svc_sched_on') if sched.enabled else t('svc_sched_off') }}</span>
+  {% if pending %}<a href="/server" class="row" style="gap:8px;align-items:center;color:#F2D18A;text-decoration:none"><span class="dot amber"></span>{{ t('svc_pending', n=pending) }}</a>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,152 @@
+import io
+import zipfile
+
+from conftest import DOCKER, PASSWORD, RCON, ROOT, csrf, wait_job
+
+
+def post(c, url, body):
+    return c.post(url, json=body, headers={"X-CSRF-Token": c.token})
+
+
+def test_first_run_setup_then_login(app):
+    from zportal import config, security
+    (config.DATA / "auth.json").unlink(missing_ok=True)
+    c = app.test_client()
+    assert c.get("/").headers["Location"].endswith("/setup")
+    tok = csrf(c, "/setup")
+    r = c.post("/setup", data={"password": "short", "password2": "short", "csrf": tok})
+    assert "10" in r.get_data(as_text=True)
+    r = c.post("/setup", data={"password": PASSWORD, "password2": PASSWORD, "csrf": tok})
+    assert r.status_code == 302 and security.is_setup()
+    assert c.get("/").status_code == 200
+
+
+def test_pages_render_in_both_languages(client):
+    for lang, word in (("en", "Dashboard"), ("es", "Panel")):
+        client.set_cookie("lang", lang)
+        for path in ("/", "/players", "/mods", "/server", "/world", "/console", "/backups"):
+            r = client.get(path)
+            assert r.status_code == 200, (lang, path)
+        assert word in client.get("/").get_data(as_text=True)
+    client.set_cookie("lang", "en")
+
+
+def test_discovery_reads_container_settings(client):
+    from zportal import server
+    info = server.info(0)
+    assert info["name"] == "TestServer" and info["rcon_password"] == "rconpass" and info["self_managed_mods"]
+
+
+def test_csrf_required(client):
+    r = client.post("/api/action", json={"act": "save"})
+    assert r.status_code == 400
+
+
+def test_actions(client):
+    assert post(client, "/api/action", {"act": "save"}).get_json()["ok"]
+    assert post(client, "/api/action", {"act": "message", "text": "Hola"}).get_json()["ok"]
+    assert any(c.startswith('servermsg "Hola"') for c in RCON.commands)
+    assert not post(client, "/api/action", {"act": "kick", "user": 'x"; quit'}).get_json()["ok"]
+
+
+def test_players_tracking(client):
+    from zportal import players
+    RCON.players = ["Domel", "Survivor_92"]
+    players.poll()
+    snap = players.snapshot()
+    names = [p["name"] for p in snap["online"]]
+    assert names and set(names) == {"Domel", "Survivor_92"}
+    allp = {p["name"]: p for p in snap["all"]}
+    assert allp["Domel"]["role"] == "admin" and allp["Griefer_X"]["banned"]
+    RCON.players = ["Domel"]
+    players.poll()
+    snap = players.snapshot()
+    assert [p["name"] for p in snap["online"]] == ["Domel"]
+    s92 = {p["name"]: p for p in snap["all"]}["Survivor_92"]
+    assert s92["sessions"] == 1 and not s92["online"]
+    assert "Survivor_92" in client.get("/players").get_data(as_text=True)
+
+
+def test_options_change_and_undo(client):
+    r = post(client, "/api/option", {"file": "server", "key": "PVP", "value": "false"}).get_json()
+    assert r["ok"] and r["pending"] == 1
+    ini = (ROOT / "zomboid/Server/TestServer.ini").read_text()
+    assert "PVP=false" in ini
+    assert not post(client, "/api/option", {"file": "server", "key": "RCONPassword", "value": "x"}).get_json()["ok"]
+    assert not post(client, "/api/option", {"file": "server", "key": "MaxPlayers", "value": "lots"}).get_json()["ok"]
+    r = post(client, "/api/option", {"file": "world", "key": "ZombieLore.Speed", "value": "1"}).get_json()
+    assert r["ok"]
+    assert "Speed = 1," in (ROOT / "zomboid/Server/TestServer_SandboxVars.lua").read_text()
+    assert post(client, "/api/options/undo", {}).get_json()["ok"]
+    assert "PVP=true" in (ROOT / "zomboid/Server/TestServer.ini").read_text()
+    assert "Speed = 2," in (ROOT / "zomboid/Server/TestServer_SandboxVars.lua").read_text()
+
+
+def test_mods_lines_b42(client, monkeypatch):
+    from zportal import mods
+    fake = {"wid": "2875848298", "title": "Better Sorting", "size": 1200000, "updated": 1, "preview": "",
+            "mod_ids": ["BetterSorting"], "maps": [], "tags": ["Build 42"], "b42": True}
+    monkeypatch.setattr(mods, "lookup", lambda wid: dict(fake, wid=wid))
+    r = post(client, "/api/mods/lookup", {"url": "https://steamcommunity.com/sharedfiles/filedetails/?id=2875848298"}).get_json()
+    assert r["ok"] and r["mod"]["mod_ids"] == ["BetterSorting"]
+    assert post(client, "/api/mods/add", {"wid": "2875848298", "mod_ids": ["BetterSorting"]}).get_json()["ok"]
+    assert not post(client, "/api/mods/add", {"wid": "2875848298", "mod_ids": ["BetterSorting"]}).get_json()["ok"]
+    lines = mods.lines_for(mods.state())
+    assert lines["Mods"] == "\\BetterSorting" and lines["WorkshopItems"] == "2875848298" and lines["Map"] == "Muldraugh, KY"
+    assert post(client, "/api/mods/apply", {}).get_json()["ok"]
+    j = wait_job(client)
+    assert j["state"] == "done", j
+    ini = (ROOT / "zomboid/Server/TestServer.ini").read_text()
+    assert "Mods=\\BetterSorting" in ini and "WorkshopItems=2875848298" in ini
+    assert DOCKER.running
+
+
+def test_backup_restore_cycle(client):
+    world = ROOT / "zomboid/Saves/Multiplayer/TestServer/map/map_1_1.bin"
+    world.write_text("world-v1")
+    assert post(client, "/api/backups/create", {"note": "test"}).get_json()["ok"]
+    assert wait_job(client)["state"] == "done"
+    from zportal import backups
+    name = next(b["name"] for b in backups.all_backups() if b["kind"] == "manual")
+    r = client.get(f"/backups/download/{name}")
+    assert r.status_code == 200 and "Saves/Multiplayer/TestServer/map/map_1_1.bin" in zipfile.ZipFile(io.BytesIO(r.data)).namelist()
+    world.write_text("world-v2")
+    assert not post(client, "/api/backups/restore", {"name": name, "confirm": "no"}).get_json()["ok"]
+    assert post(client, "/api/backups/restore", {"name": name, "confirm": "restaurar"}).get_json()["ok"]
+    j = wait_job(client)
+    assert j["state"] == "done", j
+    assert world.read_text() == "world-v1"
+    assert any(b["kind"] == "safety" for b in backups.all_backups())
+    assert DOCKER.running
+    assert client.get("/backups/download/..%2Fdata%2Fauth.json").status_code == 404
+
+
+def test_stop_and_start(client):
+    assert post(client, "/api/action", {"act": "stop"}).get_json()["ok"]
+    assert wait_job(client)["state"] == "done" and not DOCKER.running
+    assert post(client, "/api/action", {"act": "start"}).get_json()["ok"]
+    assert wait_job(client)["state"] == "done" and DOCKER.running
+
+
+def test_schedule(client):
+    r = post(client, "/api/backups/schedule", {"enabled": True, "mode": "times", "times": "04:00, 16:30"}).get_json()
+    assert r["ok"]
+    assert not post(client, "/api/backups/schedule", {"mode": "times", "times": "25:99"}).get_json()["ok"]
+    assert post(client, "/api/backups/schedule", {"mode": "interval", "every_hours": 6}).get_json()["ok"]
+
+
+def test_console_and_logs(client):
+    assert "Players connected" in post(client, "/api/command", {"cmd": "players"}).get_json()["out"]
+    lines = client.get("/api/logs").get_json()["lines"]
+    kinds = {l["type"] for l in lines}
+    assert "spam" in kinds and "err" in kinds
+
+
+def test_login_lockout(app):
+    c = app.test_client()
+    for _ in range(5):
+        tok = csrf(c, "/login")
+        c.post("/login", data={"password": "nope", "csrf": tok})
+    tok = csrf(c, "/login")
+    r = c.post("/login", data={"password": PASSWORD, "csrf": tok})
+    assert r.status_code == 200 and ("15" in r.get_data(as_text=True))

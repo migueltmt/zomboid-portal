@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ t('nav_mods') }}{% endblock %}
+{% block main %}
+{% set active = data.mods|selectattr('enabled')|list %}
+<header class="top">
+  <div><h1>{{ t('nav_mods') }}</h1><p>{{ t('mods_sub', n=data.mods|length, on=active|length) }}</p></div>
+  <div class="row" style="gap:10px">
+    <button class="btn" data-mods="check">{{ icon('restart') }}{{ t('btn_check_updates') }}</button>
+    <button class="btn primary" data-mods="apply">{{ t('btn_apply_restart') }}</button>
+  </div>
+</header>
+{% if not srv.self_managed_mods %}
+<div class="note">{{ icon('warn') }}<span>{{ t('mods_need_self_managed') }}</span></div>
+{% endif %}
+{% if data.pending %}
+<div class="banner"><div class="msg">{{ icon('alert', 20) }}<span>{{ t('mods_pending') }}</span></div><button class="btn danger" data-mods="apply">{{ t('btn_apply_restart') }}</button></div>
+{% endif %}
+
+<div class="row">
+  <section class="card grow2" style="display:flex;flex-direction:column;gap:16px">
+    <h2>{{ t('add_mod') }}</h2>
+    <form class="row" id="mod-search" style="gap:10px">
+      <label style="flex:1 1 360px;display:flex"><span class="sr">{{ t('mod_link') }}</span><input class="inp" id="mod-url" placeholder="{{ t('mod_link_ph') }}" autocomplete="off"></label>
+      <button class="btn primary">{{ t('btn_search') }}</button>
+    </form>
+    <p class="mut small" id="mod-searching" hidden style="margin:0">{{ t('mod_searching') }}</p>
+    <div class="preview" id="mod-preview" hidden>
+      <div class="thumb" id="pv-thumb">{{ icon('mods', 40) }}</div>
+      <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px">
+        <div><div class="big" style="font-size:20px" id="pv-title"></div><div class="small mut" id="pv-meta" style="margin-top:2px"></div></div>
+        <div class="row" style="gap:8px" id="pv-tags"></div>
+        <fieldset style="border:0;margin:0;padding:0"><legend class="small mut" style="margin-bottom:8px">{{ t('mod_ids_found') }}</legend><div id="pv-ids" class="row" style="gap:6px 16px"></div>
+          <p class="small mut" id="pv-noids" hidden style="margin:0">{{ t('mod_no_ids') }}</p>
+          <label class="small" id="pv-manual-l" hidden style="display:flex;flex-direction:column;gap:6px;margin-top:8px">{{ t('mod_manual_ids') }}<input class="inp mono" id="pv-manual" placeholder="ModID1; ModID2"></label></fieldset>
+        <div class="row" style="gap:8px"><button class="btn primary" id="pv-add">{{ t('btn_add_to_server') }}</button><button class="btn" id="pv-cancel" type="button">{{ t('cancel') }}</button></div>
+      </div>
+    </div>
+  </section>
+  <section class="card grow1" style="display:flex;flex-direction:column;gap:14px">
+    <h2>{{ t('how_it_works') }}</h2>
+    <ol class="steps">{% for i in range(1,5) %}<li><span class="n">{{ i }}</span><span>{{ t('mods_step' ~ i) }}</span></li>{% endfor %}</ol>
+    <p class="small mut" style="margin:0">{{ t('mods_backup_note') }}</p>
+  </section>
+</div>
+
+<section class="card flush">
+  <div class="head"><h2>{{ t('installed_mods') }}</h2><span class="small mut">{{ t('mods_order_hint') }} · {{ t('server_build', b=build or '?') }}</span></div>
+  {% if data.mods|selectattr('b42', 'sameas', false)|list %}<div style="padding:0 16px 10px"><div class="note">{{ icon('warn') }}{{ t('mods_b41_warning') }}</div></div>{% endif %}
+  {% if data.mods %}
+  <div class="tw"><table class="t">
+    <thead><tr><th scope="col" style="width:11%">{{ t('col_order') }}</th><th scope="col" style="width:33%">{{ t('col_mod') }}</th><th scope="col" style="width:21%">{{ t('col_mod_id') }}</th><th scope="col" style="width:10%">{{ t('col_version') }}</th><th scope="col" style="width:8%">{{ t('col_active') }}</th><th scope="col" class="r" style="width:17%">{{ t('col_actions') }}</th></tr></thead>
+    <tbody>
+    {% for m in data.mods %}
+    <tr class="{{ 'new' if m.isnew }}">
+      <td><div class="row" style="gap:4px"><button class="btn icon sm" style="width:36px" aria-label="{{ t('move_up') }} {{ m.title }}" data-move="up" data-wid="{{ m.wid }}" {{ 'disabled' if loop.first }}>{{ icon('up', 16) }}</button><button class="btn icon sm" style="width:36px" aria-label="{{ t('move_down') }} {{ m.title }}" data-move="down" data-wid="{{ m.wid }}" {{ 'disabled' if loop.last }}>{{ icon('down', 16) }}</button></div></td>
+      <td class="wrap"><div class="who" style="opacity:{{ 1 if m.enabled else 0.55 }}"><span class="thumb">{{ icon('mods', 18) }}</span><div><b>{{ m.title }}{% if m.isnew %} <span class="tag green" style="font-size:11px">{{ t('tag_new') }}</span>{% endif %}</b><small class="mut">{{ m.wid or '—' }}{% if m.size %} · {{ (m.size / 1048576)|round(1) }} MB{% endif %}</small></div></div></td>
+      <td class="mono small wrap" style="color:var(--tx2)">{{ (m.enabled_ids or m.mod_ids)|join('; ') or '—' }}{% if m.maps %}<br><span class="mut">{{ t('map') }}: {{ m.maps|join('; ') }}</span>{% endif %}</td>
+      <td>{% if m.b42 %}<span class="tag green">B42</span>{% elif m.b42 == false %}<span class="tag amber">{{ t('only_b41') }}</span>{% else %}<span class="tag">?</span>{% endif %}</td>
+      <td><label class="sw"><input type="checkbox" data-toggle="{{ m.wid }}" data-b41="{{ 1 if m.b42 == false else 0 }}" aria-label="{{ t('col_active') }} {{ m.title }}" {{ 'checked' if m.enabled }}><span></span></label></td>
+      <td class="r"><div class="acts">{% if m.wid %}<a class="btn sm" href="https://steamcommunity.com/sharedfiles/filedetails/?id={{ m.wid }}" target="_blank" rel="noopener">{{ icon('external', 16) }}Workshop</a>{% endif %}<button class="btn sm icon" style="width:36px" aria-label="{{ t('remove') }} {{ m.title }}" data-remove="{{ m.wid }}" data-title="{{ m.title }}">{{ icon('trash', 16) }}</button></div></td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}<p class="empty">{{ t('no_mods') }}</p>{% endif %}
+</section>
+{% endblock %}

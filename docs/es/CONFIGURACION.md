@@ -1,0 +1,72 @@
+# Configuración
+
+[← README](../../README.es.md) · [English](../en/CONFIGURATION.md)
+
+Casi todo se cambia **desde el portal** (Servidor, Mundo, Mods, Backups). El compose solo tiene lo que los contenedores necesitan para arrancar.
+
+## Los valores de `docker-compose.yml`
+
+### Servidor del juego (`zomboid`)
+
+| Valor | Qué es | Ejemplo |
+|---|---|---|
+| `SERVERNAME` | Nombre del servidor y de sus archivos (`<nombre>.ini`, la carpeta del mundo). Letras, números, `-` y `_`. **Si lo cambias después, empieza un mundo nuevo** (el viejo queda guardado). | `ServidorAmigos` |
+| `ADMINPASSWORD` | Contraseña de la cuenta `admin` dentro del juego. Se usa al crear el servidor la primera vez. | una contraseña larga |
+| `RCONPASSWORD` | Contraseña con la que el portal manda comandos. No la escribes tú; el portal la lee del contenedor. | texto al azar |
+| `MEMORY` | RAM para el juego. `4096m` va bien hasta ~8 jugadores; dale 6–8 GB para más jugadores o muchos mods. | `6144m` |
+| `SELF_MANAGED_MODS` | Tiene que quedar en `"true"` para que el portal maneje los mods. | `"true"` |
+| `TZ` | Zona horaria (para los logs). [Lista de zonas](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones). | `America/Santo_Domingo` |
+
+La imagen acepta más opciones (puertos de Steam, Build 41, etc.): mira la [documentación de la imagen](https://github.com/Danixu/project-zomboid-server-docker#environment-variables).
+
+### Portal (`portal`)
+
+| Valor | Qué es |
+|---|---|
+| `TZ` | Zona horaria del horario de backups y de las horas que muestra el portal. Usa la misma que el servidor. |
+
+Opcionales (normalmente no hacen falta): `PZ_SERVER_NAME`, `RCON_HOST`, `RCON_PORT` y `RCON_PASSWORD` fuerzan esos valores en vez de descubrirlos; `PLAYERS_POLL_SECONDS` (por defecto `30`) dice cada cuánto se revisa la lista de jugadores.
+
+Después de cambiar el compose, aplícalo con:
+
+```bash
+docker compose up -d
+```
+
+## Puertos
+
+| Puerto | Lo usa | Cambiarlo |
+|---|---|---|
+| `16261/udp`, `16262/udp` | el juego | Si los cambias, cambia los dos lados (`"17261:17261/udp"`) **y** las variables `PORT`/`UDPPORT` de la imagen. Los jugadores usan el puerto nuevo. |
+| `8090` | el portal | Cambia solo el lado izquierdo: `"9000:8080"` → el portal queda en `http://IP:9000`. |
+
+## Dónde están los datos
+
+Tres volúmenes de Docker guardan todo aunque se actualicen o recreen los contenedores:
+
+| Volumen | Contenido |
+|---|---|
+| `zomboid_zomboid-data` | El mundo, `Server/<nombre>.ini`, `<nombre>_SandboxVars.lua`, cuentas de jugadores (`db/`), logs |
+| `zomboid_portal-data` | Contraseña del portal (cifrada), historial de tiempo de jugadores, actividad, lista de mods, horario |
+| `zomboid_zomboid-backups` | Los `.zip` de los backups |
+
+Los ves con `docker volume ls`. Lo más fácil para sacar archivos es **Backups → Descargar** en el portal.
+
+### ¿Prefieres carpetas normales?
+
+Cambia los nombres de volumen por rutas, por ejemplo en ZimaOS:
+
+```yaml
+    volumes:
+      - /DATA/AppData/zomboid/server:/home/steam/Zomboid
+```
+
+y la misma ruta para el `/zomboid` del portal. Usa **la misma carpeta** en los dos servicios.
+
+## Build 41 (legacy)
+
+La imagen `latest` trae la 42 (la versión estable actual). Para un servidor de la 41, usa un tag de la 41 de la imagen (busca uno que empiece con `41.78` en sus [tags](https://hub.docker.com/r/danixu86/project-zomboid-dedicated-server/tags)) y dale su propio `SERVERNAME`. El portal detecta la versión en el log y escribe la lista de mods en el formato correcto para cada una.
+
+## Idioma
+
+Cada usuario puede cambiar entre English y Español abajo del menú. La primera vez, el portal sigue el idioma del navegador.

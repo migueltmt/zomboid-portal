@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ t('nav_console') }}{% endblock %}
+{% block main %}
+<header class="top">
+  <div><h1>{{ t('nav_console') }}</h1><p>{{ t('console_sub') }}</p></div>
+  <a class="btn" href="#" id="dl-log">{{ icon('download') }}{{ t('btn_download_log') }}</a>
+</header>
+<section class="card" style="display:flex;flex-direction:column;gap:14px">
+  <h2>{{ t('console') }}</h2>
+  <form class="row" id="cmd-form" style="gap:10px">
+    <label style="flex:1 1 400px;position:relative;display:flex"><span class="sr">{{ t('command') }}</span><span aria-hidden="true" class="mono" style="position:absolute;left:14px;top:11px;color:var(--acc)">&gt;</span><input class="inp mono" id="cmd" placeholder="{{ t('command_ph') }}" autocomplete="off" style="padding-left:34px"></label>
+    <button class="btn primary">{{ t('btn_run') }}</button>
+  </form>
+  <div class="chips"><span class="small mut">{{ t('quick') }}:</span>
+    {% for label, cmd in [('players','players'),('save','save'),('servermsg','servermsg "' ~ t('quick_msg') ~ '"'),('additem','additem "Player" Base.Axe'),('teleport','teleport "PlayerA" "PlayerB"'),('help','help')] %}<button class="chip" type="button" data-cmd="{{ cmd }}">{{ label }}</button>{% endfor %}
+  </div>
+  <div class="term out" id="out"><span class="mut">{{ t('console_empty') }}</span></div>
+</section>
+<section class="card" style="display:flex;flex-direction:column;gap:14px">
+  <div class="head" style="margin:0"><h2>{{ t('server_logs') }}</h2>
+    <div class="row" style="gap:16px;align-items:center">
+      <div class="seg" role="group" id="lfilter"><button class="on" data-f="all" aria-pressed="true">{{ t('all') }}</button><button data-f="conn" aria-pressed="false">{{ t('f_conn') }}</button><button data-f="warn" aria-pressed="false">{{ t('f_warn') }}</button><button data-f="err" aria-pressed="false">{{ t('f_err') }}</button></div>
+      <label class="row small" style="gap:8px;align-items:center"><span class="sw"><input type="checkbox" id="hide-spam" checked><span></span></span>{{ t('hide_spam') }}</label>
+      <label class="row small" style="gap:8px;align-items:center"><span class="sw"><input type="checkbox" id="live" checked><span></span></span>{{ t('live') }}</label>
+    </div></div>
+  <div class="term" id="logs" style="min-height:200px;max-height:65vh"><span class="mut">{{ t('loading') }}</span></div>
+  <div class="small mut" id="log-foot"></div>
+</section>
+{% endblock %}

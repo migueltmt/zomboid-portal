@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ t('nav_backups') }}{% endblock %}
+{% block main %}
+<header class="top">
+  <div><h1>{{ t('nav_backups') }}</h1><p>{{ t('backups_sub') }}</p></div>
+  <button class="btn primary" id="create">{{ t('btn_backup_now') }}</button>
+</header>
+<section class="stats">
+  <div class="card stat"><div class="k">{{ t('stat_saved_backups') }}</div><div class="v">{{ items|length }}</div><div class="s">{{ t('in_total', size=total) }}</div></div>
+  <div class="card stat"><div class="k">{{ t('stat_free_space') }}</div><div class="v">{{ disk.free if disk else '—' }}</div><div class="s">{{ t('pct_free', n=disk.pct_free) if disk else '' }}</div></div>
+  <div class="card stat"><div class="k">{{ t('stat_next_backup') }}</div><div class="v" id="next-v">{{ fmt_time(next_run) if next_run else '—' }}</div><div class="s">{{ fmt_when(next_run) if next_run else t('sched_off') }}</div></div>
+  <div class="card stat"><div class="k">{{ t('server') }}</div><div class="v" style="color:{{ 'var(--acc)' if st.running else 'var(--red-tx)' }}">{{ t('ctr_' + ('on' if st.running else ('off' if st.available else 'unknown'))) }}</div><div class="s">{{ t('ready_to_restore') if st.available else t('no_docker') }}</div></div>
+</section>
+<div class="row">
+  <section class="card grow1" style="flex:1 1 420px;padding:6px 20px 8px" id="sched">
+    <div class="opt"><h2>{{ t('auto_backups') }}</h2><label class="sw"><input type="checkbox" name="enabled" aria-label="{{ t('auto_backups') }}" {{ 'checked' if sched.enabled }}><span></span></label></div>
+    <div class="opt"><div class="l"><b>{{ t('frequency') }}</b><div class="d">{{ t('frequency_hint') }}</div></div>
+      <div class="seg" role="group" id="mode"><button type="button" data-mode="interval" class="{{ 'on' if sched.mode != 'times' }}">{{ t('every_n_hours') }}</button><button type="button" data-mode="times" class="{{ 'on' if sched.mode == 'times' }}">{{ t('fixed_times') }}</button></div></div>
+    <div class="opt" data-show="interval" {{ 'hidden' if sched.mode == 'times' }}><div class="l"><b>{{ t('every') }}</b><div class="d">{{ t('every_hint') }}</div></div><div class="c"><input class="inp" type="number" min="0.25" step="0.25" name="every_hours" value="{{ sched.every_hours }}" style="width:90px"><span class="small mut">{{ t('hours') }}</span></div></div>
+    <div class="opt" data-show="times" {{ 'hidden' if sched.mode != 'times' }}><div class="l"><b>{{ t('at_times') }}</b><div class="d">{{ t('at_times_hint') }}</div></div><div class="c"><input class="inp" name="times" value="{{ sched.times }}" style="width:180px"></div></div>
+    <div class="opt"><div class="l"><b>{{ t('keep_auto') }}</b><div class="d">{{ t('keep_hint') }}</div></div><div class="c"><input class="inp" type="number" min="0" name="keep_auto" value="{{ sched.keep_auto }}" style="width:90px"></div></div>
+    <div class="opt"><div class="l"><b>{{ t('keep_manual') }}</b><div class="d">{{ t('keep_zero') }}</div></div><div class="c"><input class="inp" type="number" min="0" name="keep_manual" value="{{ sched.keep_manual }}" style="width:90px"></div></div>
+    <div class="opt"><div class="l"><b>{{ t('keep_safety') }}</b><div class="d">{{ t('keep_zero') }}</div></div><div class="c"><input class="inp" type="number" min="0" name="keep_safety" value="{{ sched.keep_safety }}" style="width:90px"></div></div>
+    <div class="opt"><div class="l"><b>{{ t('announce') }}</b><div class="d">{{ t('announce_hint') }}</div></div><label class="sw"><input type="checkbox" name="announce" aria-label="{{ t('announce') }}" {{ 'checked' if sched.announce }}><span></span></label></div>
+  </section>
+  <section class="card grow1" style="display:flex;flex-direction:column;gap:14px">
+    <h2>{{ t('server_control') }}</h2>
+    <p class="mut small" style="margin:0;line-height:1.5">{{ t('server_control_hint') }}</p>
+    {% if st.available %}
+    <div class="minis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button class="btn" data-act="stop">{{ t('btn_stop') }}</button><button class="btn" data-act="start">{{ t('btn_start') }}</button><button class="btn danger" data-act="restart">{{ t('btn_restart') }}</button></div>
+    {% else %}<div class="note">{{ icon('warn') }}<span>{{ t('no_docker_hint') }} ({{ st.error }})</span></div>{% endif %}
+  </section>
+</div>
+<section class="card flush">
+  <div class="head"><h2>{{ t('saved_backups') }}</h2>
+    <div class="seg" role="group" id="bfilter"><button class="on" data-f="all" aria-pressed="true">{{ t('all') }}</button><button data-f="auto" aria-pressed="false">{{ t('kind_auto_pl') }}</button><button data-f="manual" aria-pressed="false">{{ t('kind_manual_pl') }}</button><button data-f="safety" aria-pressed="false">{{ t('kind_safety_pl') }}</button></div></div>
+  {% if items %}
+  <div class="tw"><table class="t" id="btable">
+    <thead><tr><th scope="col" style="width:18%">{{ t('col_date') }}</th><th scope="col" style="width:17%">{{ t('col_type') }}</th><th scope="col" style="width:24%">{{ t('col_note') }}</th><th scope="col" style="width:10%">{{ t('col_size') }}</th><th scope="col" class="r" style="width:31%">{{ t('col_actions') }}</th></tr></thead>
+    <tbody>
+    {% for b in items %}
+    <tr data-kind="{{ b.kind }}"><td class="wrap">{{ fmt_when(b.when) }}{% if b.other_server %}<br><small style="color:#D9B35B">{{ t('other_server', name=b.server) }}</small>{% endif %}</td>
+      <td><span class="tag {{ {'auto':'blue','manual':'','safety':'amber'}[b.kind] }}">{{ t('kind_' + b.kind) }}</span></td>
+      <td class="mut wrap">{{ b.note or '—' }}</td><td class="mut">{{ b.size }}</td>
+      <td class="r"><div class="acts"><a class="btn sm" href="/backups/download/{{ b.name }}">{{ icon('download', 16) }}{{ t('btn_download') }}</a><button class="btn sm danger" data-restore="{{ b.name }}" data-when="{{ fmt_when(b.when) }}">{{ t('btn_restore') }}</button><button class="btn sm icon" style="width:36px" aria-label="{{ t('btn_delete') }} {{ fmt_when(b.when) }}" data-delete="{{ b.name }}" data-when="{{ fmt_when(b.when) }}">{{ icon('trash', 16) }}</button></div></td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  <p class="empty" id="bnone" hidden>{{ t('no_backups_kind') }}</p>
+  {% else %}<p class="empty">{{ t('no_backups_yet') }}</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% from "_icons.html" import icon %}<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="csrf" content="{{ csrf_token() }}">
+<meta name="theme-color" content="#0D1013">
+<title>{% block title %}{% endblock %} · {{ server_name }}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23A3E635'/%3E%3Cpath d='M12 4 5 8v8l7 4 7-4V8z' fill='none' stroke='%230D1013' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ version }}">
+</head>
+<body data-page="{{ page }}">
+<div class="app">
+<nav class="side" aria-label="{{ t('nav_label') }}">
+  <div class="brand"><div class="logo">{{ icon('logo', 22) }}</div><div style="min-width:0"><b title="{{ server_name }}">{{ server_name }}</b><span>{{ t('brand_sub') }}</span></div></div>
+  <div class="nav">
+    {% set nav_items = [('dashboard','/', 'panel', t('nav_dashboard')), ('players','/players','players', t('nav_players')), ('mods','/mods','mods', t('nav_mods')), ('server','/server','server', t('nav_server')), ('world','/world','world', t('nav_world')), ('console','/console','console', t('nav_console')), ('backups','/backups','backups', t('nav_backups'))] %}
+    {% for key, href, ic, label in nav_items %}
+    <a href="{{ href }}" class="{{ 'on' if page == key }}"{% if page == key %} aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span>{% if key == 'players' and online_count %}<span class="badge">{{ online_count }}</span>{% endif %}</a>
+    {% endfor %}
+  </div>
+  <div class="side-foot">
+    <form method="post" class="langs" aria-label="{{ t('language') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">{% for code, name in langs.items() %}<button formaction="/lang/{{ code }}" class="{{ 'on' if code == lang }}" aria-pressed="{{ 'true' if code == lang else 'false' }}">{{ name }}</button>{% endfor %}</form>
+    <div class="info">zomboid-portal {{ version }}</div>
+    <div class="nav"><a href="/logout">{{ icon('logout') }}<span>{{ t('logout') }}</span></a></div>
+  </div>
+</nav>
+<main id="main">
+  <div class="mob-brand"><div class="lg"><div class="logo">{{ icon('logo', 19) }}</div>{{ server_name }}</div><a class="btn sm" href="/logout">{{ t('logout') }}</a></div>
+  <section id="job" class="card job" hidden aria-live="polite"><div class="head" style="margin:0"><b id="job-name"></b><span id="job-state" class="tag"></span></div><pre id="job-log"></pre><div id="job-end" class="row" style="margin-top:10px;align-items:center;justify-content:space-between" hidden><span id="job-result"></span><button class="btn sm" type="button" id="job-close">{{ t('close') }}</button></div></section>
+  {% block main %}{% endblock %}
+</main>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<dialog id="dlg"><form method="dialog" id="dlg-form"><h2 id="dlg-title"></h2><p id="dlg-text"></p>
+  <label id="dlg-confirm-l" hidden><span id="dlg-confirm-tx"></span><input class="inp" id="dlg-confirm" autocomplete="off" style="margin-top:8px"></label>
+  <textarea class="inp" id="dlg-input" hidden></textarea>
+  <div class="acts"><button class="btn" value="cancel" type="button" id="dlg-cancel">{{ t('cancel') }}</button><button class="btn primary" value="ok" id="dlg-ok"></button></div>
+</form></dialog>
+<script type="application/json" id="i18n">{{ js_strings|tojson }}</script>
+<script src="{{ url_for('static', filename='app.js') }}?v={{ version }}"></script>
+</body>
+</html>

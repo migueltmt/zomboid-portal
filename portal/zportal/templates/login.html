@@ -1,0 +1,11 @@
+{% extends "auth.html" %}
+{% block title %}{{ t('login_title') }}{% endblock %}
+{% block box %}
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label>{{ t('password') }}<input class="inp" type="password" name="password" autocomplete="current-password" autofocus required style="height:48px"></label>
+  {% if error %}<p class="err-tx" role="alert">{{ error }}</p>{% endif %}
+  <button class="btn primary" style="height:48px">{{ t('btn_login') }}</button>
+  <p class="mut small" style="margin:0;text-align:center;line-height:1.5">{{ t('login_hint') }}</p>
+</form>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ t('nav_players') }}{% endblock %}
+{% block main %}
+{% set on = snap.all|selectattr('online')|rejectattr('banned')|list %}
+{% set banned = snap.all|selectattr('banned')|list %}
+{% set staff = snap.all|rejectattr('role', 'equalto', 'player')|list %}
+<header class="top">
+  <div><h1>{{ t('nav_players') }}</h1><p>{{ t('players_sub', on=on|length, all=snap.all|length - banned|length, banned=banned|length) }}</p></div>
+  <label class="search"><span class="sr">{{ t('search_player') }}</span>{{ icon('search') }}<input class="inp" id="q" placeholder="{{ t('search_player') }}…" autocomplete="off"></label>
+</header>
+<div class="seg" role="group" aria-label="{{ t('filter') }}" id="tabs" style="align-self:flex-start">
+  <button class="on" data-tab="online" aria-pressed="true">{{ t('tab_online') }} · {{ on|length }}</button>
+  <button data-tab="all" aria-pressed="false">{{ t('tab_all') }} · {{ snap.all|length - banned|length }}</button>
+  <button data-tab="staff" aria-pressed="false">{{ t('tab_staff') }} · {{ staff|length }}</button>
+  <button data-tab="banned" aria-pressed="false">{{ t('tab_banned') }} · {{ banned|length }}</button>
+</div>
+<div class="row">
+  <section class="card flush grow2" style="flex:3 1 620px" aria-label="{{ t('players_list') }}">
+    <div class="tw"><table class="t" id="plist">
+      <thead><tr><th scope="col" style="width:27%">{{ t('col_player') }}</th><th scope="col" style="width:17%">{{ t('col_status') }}</th><th scope="col" style="width:14%">{{ t('col_session') }}</th><th scope="col" style="width:13%">{{ t('col_total') }}</th><th scope="col" style="width:11%">{{ t('col_sessions') }}</th><th scope="col" style="width:18%">{{ t('col_last') }}</th></tr></thead>
+      <tbody>
+      {% for p in snap.all %}
+      <tr data-name="{{ p.name|lower }}" data-online="{{ 1 if p.online and not p.banned else 0 }}" data-banned="{{ 1 if p.banned else 0 }}" data-staff="{{ 0 if p.role == 'player' else 1 }}" data-pick="{{ p.name }}">
+        <td><button class="who" data-pick="{{ p.name }}" aria-label="{{ t('see_player', name=p.name) }}"><span class="avatar c{{ loop.index0 % 5 }}">{{ p.name[0]|upper }}</span><span><b>{{ p.name }}</b><small class="role-{{ p.role }}">{{ t('role_' + p.role) }}</small></span></button></td>
+        <td>{% if p.banned %}<span class="tag red">{{ t('status_banned') }}</span>{% elif p.online %}<span class="tag green">{{ t('status_online') }}</span>{% else %}<span class="tag">{{ t('status_offline') }}</span>{% endif %}</td>
+        <td class="big">{{ fmt_dur(p.session) if p.online else '—' }}</td><td>{{ fmt_dur(p.total) if p.total else '—' }}</td>
+        <td class="mut">{{ p.sessions or '—' }}</td><td class="mut">{{ t('now') if p.online else (fmt_when(p.last) if p.last else '—') }}</td>
+      </tr>
+      {% endfor %}
+      </tbody></table></div>
+    <p class="empty" id="noresults" hidden>{{ t('no_players_match') }}</p>
+  </section>
+
+  <aside class="card grow1" aria-label="{{ t('player_detail') }}" id="details">
+    <p class="mut" id="nodetail">{{ t('pick_player') }}</p>
+    {% for p in snap.all %}
+    <div class="detail" data-detail="{{ p.name }}" hidden>
+      <div class="who"><span class="avatar c{{ loop.index0 % 5 }}" style="width:56px;height:56px;flex-basis:56px;font-size:22px">{{ p.name[0]|upper }}</span>
+        <div><div class="big" style="font-size:22px">{{ p.name }}</div><div class="row" style="gap:8px;align-items:center;margin-top:4px"><span class="tag role-{{ p.role }}">{{ t('role_' + p.role) }}</span>
+        <span class="small" style="color:{{ 'var(--acc)' if p.online else 'var(--mut)' }}">{{ t('status_banned') if p.banned else (t('status_online') if p.online else t('status_offline')) }}</span></div></div></div>
+      <div class="minis">
+        <div class="mini"><div class="k">{{ t('col_session') }}</div><div class="v">{{ fmt_dur(p.session) if p.online else '—' }}</div></div>
+        <div class="mini"><div class="k">{{ t('col_total') }}</div><div class="v">{{ fmt_dur(p.total) if p.total else '—' }}</div></div>
+        <div class="mini"><div class="k">{{ t('first_seen') }}</div><div class="v" style="font-size:15px">{{ fmt_when(p.first) if p.first else '—' }}</div></div>
+        <div class="mini"><div class="k">{{ t('avg_session') }}</div><div class="v" style="font-size:15px">{{ fmt_dur(p.avg) if p.avg else '—' }}</div></div>
+      </div>
+      <div><div class="small mut" style="margin-bottom:10px">{{ t('last_sessions') }}</div>
+        {% if p.online %}<div class="sessions"><div><span>{{ fmt_when(p.since) }} → {{ t('now') }}</span><span style="color:var(--acc)">{{ fmt_dur(p.session) }}</span></div></div>{% endif %}
+        <div class="sessions">{% for s in p.recent %}<div><span>{{ fmt_when(s[0]) }} → {{ fmt_time(s[1]) }}</span><span class="mut">{{ fmt_dur(((s[1]|todt) - (s[0]|todt)).total_seconds()|int) }}</span></div>{% else %}{% if not p.online %}<span class="mut small">{{ t('no_sessions') }}</span>{% endif %}{% endfor %}</div></div>
+      <label class="small mut">{{ t('role') }}<select class="inp" data-role="{{ p.name }}" style="margin-top:6px">
+        {% for r in ['admin','moderator','player'] %}<option value="{{ r }}" {{ 'selected' if p.role == r }}>{{ t('role_' + r) }}</option>{% endfor %}</select></label>
+      <div class="minis">
+        <button class="btn" data-act="kick" data-user="{{ p.name }}" {{ 'disabled' if not p.online }}>{{ t('btn_kick') }}</button>
+        {% if p.banned %}<button class="btn" data-act="unban" data-user="{{ p.name }}">{{ t('btn_unban') }}</button>{% else %}<button class="btn danger" data-act="ban" data-user="{{ p.name }}">{{ t('btn_ban') }}</button>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </aside>
+</div>
+<p class="mut small" style="margin:0">{{ t('players_note') }}</p>
+{% endblock %}

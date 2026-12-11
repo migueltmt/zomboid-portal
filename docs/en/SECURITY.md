@@ -1,0 +1,37 @@
+# Security
+
+[← README](../../README.md) · [Español](../es/SEGURIDAD.md)
+
+## The short version
+
+1. **Forward only 16261/udp and 16262/udp** on your router. Never 8090 (the portal).
+2. **Change `ADMINPASSWORD` and `RCONPASSWORD`** in `docker-compose.yml`. The Dashboard shows a red warning while the example values are still there.
+3. Use a **long portal password**, different from the others.
+4. To use the portal away from home, use a VPN such as [Tailscale](https://tailscale.com/) (also available as a ZimaOS app). Then it is as if you were at home, without opening anything.
+
+## What protects the portal
+
+| Protection | What it does |
+|---|---|
+| First-launch password | Nobody can use the panel until you create its password; it is stored hashed. |
+| Lock-out | 5 failed logins from the same address lock it for 15 minutes. |
+| CSRF tokens | Another web page cannot press buttons in your panel on your behalf. |
+| Sessions | Expire after 12 hours; changing the password logs everyone out. |
+| Security headers | The panel cannot be embedded in other sites; no caching of pages. |
+| Minimal container rights | All Linux capabilities are dropped except the three needed to edit the server's files; `no-new-privileges`. |
+
+## The docker guard
+
+To stop, start and restart the game, the portal needs Docker. Giving it the Docker socket directly would give it control of the **whole computer**. Instead, the `docker-guard` container ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)) sits in between and allows exactly three requests:
+
+* look at the `zomboid-server` container (`GET /containers/zomboid-server/json`)
+* stop it (`POST …/stop`)
+* start it (`POST …/start`)
+
+Everything else (other containers, creating containers, reading files of the computer) is refused. The guard has no internet and no access to your home network (an `internal` network shared only with the portal), runs with a read-only file system and no capabilities, and only answers the portal.
+
+If you rename the game container, change the two `-allow…` lines of the guard too.
+
+## RCON
+
+The RCON port (27015) is **not published**: only the portal can reach it, inside the project's private Docker network. That is why its password does not need to be typed by you.

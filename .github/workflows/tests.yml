@@ -1,0 +1,22 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r portal/requirements.txt pytest
+      - name: Portal tests
+        run: python -m pytest -q portal/tests
+      - name: Check docker-compose.yml
+        run: docker compose -f docker-compose.yml config -q
+      - name: Check install.sh
+        run: shellcheck -S warning install.sh

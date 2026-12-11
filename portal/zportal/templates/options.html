@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ t('nav_' + which) }}{% endblock %}
+{% block main %}
+<header class="top">
+  <div><h1>{{ t('nav_' + which) }}</h1><p>{{ t(which + '_sub', file=path.name) }}</p></div>
+  <label class="search"><span class="sr">{{ t('search_option') }}</span>{{ icon('search') }}<input class="inp" id="q" placeholder="{{ t('search_option_ph_' + which) }}" autocomplete="off"></label>
+</header>
+{% if not items %}
+<div class="card"><p style="margin:0">{{ t('no_file_yet', file=path.name) }}</p></div>
+{% else %}
+<div class="seg" role="group" id="groups" style="align-self:flex-start">
+  <button class="on" data-group="all" aria-pressed="true">{{ t('all') }}</button>
+  {% for g in groups %}{% if items|selectattr('group', 'equalto', g)|list %}<button data-group="{{ g }}" aria-pressed="false">{{ t('group_' + g) }}</button>{% endif %}{% endfor %}
+</div>
+<div class="banner" id="pending" {{ 'hidden' if not pending }} data-file="{{ which }}">
+  <div class="msg">{{ icon('alert', 20) }}<span id="pending-text">{{ t('pending_changes', n=pending|length) }}</span></div>
+  <div class="row" style="gap:8px"><button class="btn" id="undo">{{ t('btn_undo') }}</button><button class="btn danger" id="apply-restart">{{ t('btn_restart_now') }}</button></div>
+</div>
+<div class="groups" id="cards" data-file="{{ which }}">
+  {% for g in groups %}{% set gi = items|selectattr('group', 'equalto', g)|list %}{% if gi %}
+  <section class="card" data-card="{{ g }}"><h2>{{ t('group_' + g) }}</h2>
+    {% for it in gi %}{% set lb = label(it) %}
+    <div class="opt" data-search="{{ (it.key ~ ' ' ~ lb.label ~ ' ' ~ lb.help)|lower }}">
+      <div class="l"><b>{{ lb.label }}</b>{% if lb.label != it.name %}<code>{{ it.name }}</code>{% endif %}<span class="changed" {{ 'hidden' if it.key not in pending }}>{{ t('changed') }}</span>
+        {% if it.locked %}<div class="d" style="color:#D9B35B">{{ t(it.locked) }}</div>{% elif lb.help %}<div class="d">{{ lb.help }}</div>{% endif %}</div>
+      <div class="c">
+        {% if it.locked %}<span class="lock">{{ icon('lock', 16) }}{{ t('protected') }}</span>
+        {% elif it.kind == 'bool' %}<label class="sw"><input type="checkbox" data-key="{{ it.key }}" aria-label="{{ lb.label }}" {{ 'checked' if it.value|lower == 'true' }}><span></span></label>
+        {% elif it.kind == 'select' %}<select class="inp" data-key="{{ it.key }}" aria-label="{{ lb.label }}">{% for v, l in it.options %}<option value="{{ v }}" {{ 'selected' if v == it.value }}>{{ v }} · {{ l }}</option>{% endfor %}</select>
+        {% elif it.kind == 'number' %}<input class="inp" type="number" step="any" data-key="{{ it.key }}" aria-label="{{ lb.label }}" value="{{ it.value }}">
+        {% else %}<input class="inp" data-key="{{ it.key }}" aria-label="{{ lb.label }}" value="{{ it.value }}"{% if it.name in ('Password',) %} type="password" autocomplete="new-password"{% endif %}>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>{% endif %}{% endfor %}
+</div>
+<p class="empty card" id="noresults" hidden>{{ t('no_options_match') }}</p>
+<details class="card"><summary style="cursor:pointer;font-weight:600">{{ t('edit_whole_file') }} <span class="mut" style="font-weight:400">· {{ path.name }}</span></summary>
+  <p class="small mut">{{ t('edit_whole_file_hint') }}</p>
+  <textarea class="inp" id="raw" spellcheck="false">{{ raw }}</textarea>
+  <div style="margin-top:12px"><button class="btn primary" id="save-raw">{{ t('btn_save_file') }}</button></div>
+</details>
+{% endif %}
+{% endblock %}
