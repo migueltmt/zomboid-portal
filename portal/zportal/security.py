@@ -1,6 +1,7 @@
 """Login, first-time setup, CSRF protection, brute-force protection and security headers."""
 import fcntl
 import functools
+import os
 import secrets
 import time
 
@@ -16,23 +17,29 @@ MIN_PASSWORD = 10
 
 
 def secret_key() -> bytes:
+    """The key that signs sessions. Made once and shared by every worker process.
+
+    The workers start at the same moment, so the file is created under a lock and written
+    in one step: no worker can ever read it half written (that left one worker without a key)."""
     path = config.DATA / "secret.key"
-    try:
-        key = path.read_bytes()
-        if len(key) >= 32:
-            return key
-    except OSError:
-        pass
-    key = secrets.token_bytes(48)
-    try:
-        with open(path, "xb") as fh:
+    config.DATA.mkdir(parents=True, exist_ok=True)
+    with open(config.DATA / ".secret.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            key = path.read_bytes()
+            if len(key) >= 32:
+                return key
+        except OSError:
+            pass
+        key = secrets.token_bytes(48)
+        tmp = path.with_name("secret.key.tmp")
+        with open(tmp, "wb") as fh:
             fh.write(key)
-        path.chmod(0o600)
-    except FileExistsError:
-        return path.read_bytes()
-    except OSError:
-        pass
-    return key
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+        return key
 
 
 def is_setup() -> bool:

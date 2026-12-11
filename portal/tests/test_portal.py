@@ -183,3 +183,26 @@ def test_login_lockout(app):
     tok = csrf(c, "/login")
     r = c.post("/login", data={"password": PASSWORD, "csrf": tok})
     assert r.status_code == 200 and ("15" in r.get_data(as_text=True))
+
+
+def test_secret_key_same_for_workers_started_together(tmp_path, monkeypatch):
+    """Two workers making the key at once must both get the same, full key."""
+    import multiprocessing as mp
+    from zportal import config
+    monkeypatch.setattr(config, "DATA", tmp_path)
+    ctx = mp.get_context("fork")
+    for _ in range(20):
+        (tmp_path / "secret.key").unlink(missing_ok=True)
+        q = ctx.Queue()
+        procs = [ctx.Process(target=_key_worker, args=(q,)) for _ in range(4)]
+        for p in procs:
+            p.start()
+        keys = [q.get(timeout=10) for _ in procs]
+        for p in procs:
+            p.join()
+        assert len(set(keys)) == 1 and len(keys[0]) >= 32
+
+
+def _key_worker(q):
+    from zportal import security
+    q.put(security.secret_key())
