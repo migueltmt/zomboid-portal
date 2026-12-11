@@ -25,7 +25,7 @@ La imagen acepta más opciones (puertos de Steam, Build 41, etc.): mira la [docu
 |---|---|
 | `TZ` | Zona horaria del horario de backups y de las horas que muestra el portal. Usa la misma que el servidor. |
 
-Opcionales (normalmente no hacen falta): `PZ_SERVER_NAME`, `RCON_HOST`, `RCON_PORT` y `RCON_PASSWORD` fuerzan esos valores en vez de descubrirlos; `PLAYERS_POLL_SECONDS` (por defecto `30`) dice cada cuánto se revisa la lista de jugadores.
+Opcionales (normalmente no hacen falta): `PZ_SERVER_NAME`, `RCON_HOST`, `RCON_PORT` y `RCON_PASSWORD` fuerzan esos valores en vez de descubrirlos; `PLAYERS_POLL_SECONDS` (por defecto `30`) dice cada cuánto se revisa la lista de jugadores; `MAX_UPLOAD_MB` (por defecto `2048`) es lo máximo que se puede subir en Archivos.
 
 Después de cambiar el compose, aplícalo con:
 

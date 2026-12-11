@@ -21,6 +21,8 @@ def create_app():
     @app.before_request
     def _before():
         g.lang = i18n.pick(request)
+        if request.path == "/api/files/upload":
+            request.max_content_length = config.MAX_UPLOAD   # everything else keeps the small limit
         return security.check_csrf()
 
     @app.after_request

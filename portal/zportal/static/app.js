@@ -387,6 +387,69 @@
     });
   }
 
+  if (page === "files") {
+    const box = $("#files"), root = box.dataset.root, here = box.dataset.path;
+    const bad = (v) => !v || v === "." || v === ".." || /[\/\\]/.test(v);
+    $("#f-mkdir").addEventListener("click", async () => {
+      const name = await ask({ title: T("ask_new_folder"), text: T("ask_new_folder_text"), input: true, placeholder: T("ask_new_folder_ph"), ok: T("btn_create") });
+      if (name === null) return;
+      if (bad(name.trim())) return toast(T("err_files_name"), true);
+      try { const j = await api("/api/files/mkdir", { root, path: here, name: name.trim() }); toast(j.msg); reload(500); } catch (e) { /* shown */ }
+    });
+    const up = $("#f-upload");
+    $("#f-upload-l").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); up.click(); } });
+    up.addEventListener("change", async () => {
+      if (!up.files.length) return;
+      const fd = new FormData(); fd.append("root", root); fd.append("path", here);
+      for (const f of up.files) fd.append("files", f, f.name);
+      toast(T("uploading", { n: up.files.length }));
+      try {
+        const r = await fetch("/api/files/upload", { method: "POST", body: fd, headers: { "X-CSRF-Token": CSRF } });
+        let j = {}; try { j = await r.json(); } catch (e) { /* not json */ }
+        if (r.status === 413) toast(T("err_files_too_big"), true);
+        else if (!r.ok || j.ok === false) toast(j.error || T("err_generic"), true);
+        else { toast(j.msg); reload(700); }
+      } catch (e) { toast(T("err_network"), true); }
+      up.value = "";
+    });
+    box.addEventListener("click", async (e) => {
+      const rn = e.target.closest("[data-frename]"), dl = e.target.closest("[data-fdelete]");
+      if (rn) {
+        const d = $("#dlg-input");
+        const p = ask({ title: T("ask_rename"), text: T("ask_rename_text", { name: rn.dataset.name }), input: true, ok: T("btn_rename") });
+        if (d) { d.value = rn.dataset.name; d.select(); }
+        const name = await p;
+        if (name === null || name.trim() === rn.dataset.name) return;
+        if (bad(name.trim())) return toast(T("err_files_name"), true);
+        try { const j = await api("/api/files/rename", { root, path: rn.dataset.frename, name: name.trim() }); toast(j.msg); reload(500); } catch (err) { /* shown */ }
+      }
+      if (dl) {
+        const ok = await ask({ title: T("ask_delete_file", { name: dl.dataset.name }), text: T(dl.dataset.dir ? "ask_delete_dir_text" : "ask_delete_file_text"), ok: T("btn_delete"), danger: true });
+        if (ok === null) return;
+        try {
+          const j = await api("/api/files/delete", { root, path: dl.dataset.fdelete }); toast(j.msg);
+          const ed = $("#editor");
+          setTimeout(() => { location.href = ed && ed.dataset.path === dl.dataset.fdelete ? `/files?root=${root}&path=${encodeURIComponent(here)}` : location.href.split("#")[0]; }, 500);
+        } catch (err) { /* shown */ }
+      }
+    });
+    const ta = $("#ed-text");
+    if (ta) {
+      const ed = $("#editor");
+      let saved = ta.value;
+      const mark = () => { const dirty = ta.value !== saved; $("#ed-dirty").hidden = !dirty; document.body.dataset.dirty = dirty ? "1" : ""; };
+      ta.addEventListener("input", mark);
+      ta.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); $("#ed-save").click(); }
+      });
+      $("#ed-save").addEventListener("click", async () => {
+        try { const j = await api("/api/files/save", { root: ed.dataset.root, path: ed.dataset.path, text: ta.value }); saved = ta.value; mark(); toast(j.msg); } catch (e) { /* shown */ }
+      });
+      window.addEventListener("beforeunload", (e) => { if (ta.value !== saved) { e.preventDefault(); e.returnValue = T("ask_leave_unsaved"); } });
+      if (location.hash === "#editor") ed.scrollIntoView({ block: "start" });
+    }
+  }
+
   if (page === "backups") {
     $("#create").addEventListener("click", async () => {
       const note = await ask({ title: T("btn_backup_now"), text: T("ask_backup_text"), input: true, placeholder: T("ask_backup_ph"), ok: T("btn_create_backup") });

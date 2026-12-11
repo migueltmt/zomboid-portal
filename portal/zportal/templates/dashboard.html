@@ -62,7 +62,7 @@
     <div>
       <div class="lbl">{{ t('res_cores_title') }}</div>
       <p class="help">{{ t('res_cores_help') }}</p>
-      <div class="chips" role="radiogroup" aria-label="{{ t('res_cores_title') }}" id="cores">
+      <div class="core-chips" role="radiogroup" aria-label="{{ t('res_cores_title') }}" id="cores">
         {% for n in range(0, lim.cores + 1) %}<button type="button" role="radio" data-n="{{ n }}" aria-checked="{{ 'true' if n == res.cores else 'false' }}">{{ t('res_all') if n == 0 else n }}</button>{% endfor %}
       </div>
     </div>

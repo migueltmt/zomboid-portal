@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 
 
 def env(name: str, default=None):
@@ -24,6 +24,7 @@ DOCKER_HOST = env("DOCKER_HOST", "tcp://zomboid-docker-guard:2375")
 PZ_DATA = Path(env("PZ_DATA_DIR", "/zomboid"))          # the server's Zomboid folder
 DATA = Path(env("PORTAL_DATA_DIR", "/data"))            # portal settings, players, history
 BACKUPS = Path(env("BACKUP_DIR", "/backups"))           # backup .zip files
+MAX_UPLOAD = int(env("MAX_UPLOAD_MB", "2048")) * 1024 * 1024   # biggest upload on the Files page
 
 # Optional overrides. Leave empty to auto-discover from the game container.
 OVERRIDE_SERVER_NAME = env("PZ_SERVER_NAME")

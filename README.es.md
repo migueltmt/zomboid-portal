@@ -17,6 +17,7 @@ Obtienes el servidor del juego **y** un panel de control que abres en el navegad
 | **Mods** | Pega un enlace del Steam Workshop: el portal encuentra el nombre y los Mod IDs, te avisa si el mod es solo de la 41 y escribe todo en el formato correcto de la 42. Ordenar, activar/desactivar, buscar actualizaciones. |
 | **Servidor y Mundo** | Todas las opciones del `.ini` y del `SandboxVars.lua`, con interruptores, menús y buscador. Deshacer antes de reiniciar. |
 | **Consola y logs** | Ejecuta cualquier comando. Log en vivo con filtros (conexiones, avisos, errores) y sin el ruido. |
+| **Archivos** | Recorre la carpeta del servidor y la de backups: abre y edita archivos de texto (queda una copia `.bak`), sube, descarga, cambia nombres, borra y crea carpetas. No se puede llegar a nada más del equipo. |
 | **Backups** | Backups con un clic, automáticos por horario, descarga y restauración segura (detiene el servidor, guarda una copia de seguridad, restaura y lo vuelve a encender). |
 | **Seguro** | Contraseña creada al primer inicio, bloqueo por intentos fallidos, protección CSRF y un "portero" de Docker para que el panel solo pueda manejar el contenedor del juego, nada más de tu equipo. |
 | **Inglés y español** | Cambia el idioma cuando quieras. Funciona también en el teléfono. |

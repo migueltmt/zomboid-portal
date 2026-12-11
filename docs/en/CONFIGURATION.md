@@ -25,7 +25,7 @@ The image accepts more options (Steam ports, Build 41, etc.): see the [image's d
 |---|---|
 | `TZ` | Time zone used for the backup schedule and the times shown in the portal. Use the same as the server. |
 
-Optional (normally not needed): `PZ_SERVER_NAME`, `RCON_HOST`, `RCON_PORT`, `RCON_PASSWORD` force those values instead of discovering them; `PLAYERS_POLL_SECONDS` (default `30`) sets how often the player list is checked.
+Optional (normally not needed): `PZ_SERVER_NAME`, `RCON_HOST`, `RCON_PORT`, `RCON_PASSWORD` force those values instead of discovering them; `PLAYERS_POLL_SECONDS` (default `30`) sets how often the player list is checked; `MAX_UPLOAD_MB` (default `2048`) is the biggest upload on the Files page.
 
 After changing the compose file, apply it with:
 

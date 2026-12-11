@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ t('nav_files') }}{% endblock %}
+{% block main %}
+<header class="top">
+  <div><h1>{{ t('nav_files') }}</h1><p>{{ t('files_sub') }}</p></div>
+  <div class="row" style="gap:10px">
+    <button class="btn" type="button" id="f-mkdir">{{ icon('newfolder') }}{{ t('btn_new_folder') }}</button>
+    <label class="btn primary" for="f-upload" tabindex="0" id="f-upload-l">{{ icon('upload') }}{{ t('btn_upload') }}</label>
+    <input type="file" id="f-upload" multiple class="sr" aria-label="{{ t('btn_upload') }}">
+  </div>
+</header>
+
+{% if root == 'server' and st.running %}
+<div class="banner" role="note" style="background:#2A2312;border-color:#4A3A16;color:#F2D18A"><div class="msg">{{ icon('warn', 20) }}<span>{{ t('files_running_warn') }} <a href="/server" style="color:#F2D18A">{{ t('nav_server') }}</a> · <a href="/world" style="color:#F2D18A">{{ t('nav_world') }}</a></span></div></div>
+{% endif %}
+{% if error %}<div class="banner" style="background:#2A1414;border-color:#6A2A2A;color:#F4B4B4"><div class="msg">{{ icon('alert', 20) }}<span>{{ error }}</span></div></div>{% endif %}
+
+<section class="card flush" id="files" data-root="{{ root }}" data-path="{{ rel }}">
+  <div class="head" style="flex-wrap:wrap;gap:12px">
+    <nav aria-label="{{ t('files_path') }}" class="crumbs">
+      <a href="/files?root={{ root }}" {% if not rel %}aria-current="page"{% endif %}>{{ t('files_root_' + root) }}</a>
+      {% for name, path in crumbs %}<span aria-hidden="true">/</span><a href="/files?root={{ root }}&path={{ path|urlencode }}" {% if loop.last %}aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}
+    </nav>
+    <div class="seg" role="group" aria-label="{{ t('files_where') }}">
+      {% for r in ('server', 'backups') %}<a href="/files?root={{ r }}" class="segbtn {{ 'on' if r == root }}" aria-pressed="{{ 'true' if r == root else 'false' }}">{{ t('files_root_' + r) }}</a>{% endfor %}
+    </div>
+  </div>
+  <div class="tw"><table class="t files">
+    <thead><tr><th scope="col" style="width:50%">{{ t('col_name') }}</th><th scope="col" style="width:14%">{{ t('col_size') }}</th><th scope="col" style="width:18%">{{ t('col_modified') }}</th><th scope="col" class="r" style="width:18%">{{ t('col_actions') }}</th></tr></thead>
+    <tbody>
+    {% if rel %}<tr><td colspan="4"><a class="up" href="/files?root={{ root }}&path={{ parent|urlencode }}">← {{ t('files_up') }}</a></td></tr>{% endif %}
+    {% for it in items %}
+    <tr class="{{ 'sel' if opened and opened.rel == it.rel }}">
+      <td class="wrap">{% if it.dir %}<a class="fname" href="/files?root={{ root }}&path={{ it.rel|urlencode }}"><span class="fi dir">{{ icon('folder', 20) }}</span>{{ it.name }}/</a>
+          {% else %}<a class="fname" href="/files?root={{ root }}&path={{ rel|urlencode }}&open={{ it.rel|urlencode }}#editor"><span class="fi">{{ icon('file', 20) }}</span>{{ it.name }}</a>{% endif %}</td>
+      <td class="mut">{% if it.dir %}{{ t('files_items', n=it.count) if it.count != 1 else t('files_item') }}{% else %}{{ it.size_h }}{% endif %}</td>
+      <td class="mut">{{ fmt_when(it.when) if it.when else '—' }}</td>
+      <td class="r"><div class="acts">
+        {% if not it.dir %}<a class="btn icon" href="/files/download?root={{ root }}&path={{ it.rel|urlencode }}" title="{{ t('btn_download') }}" aria-label="{{ t('btn_download') }} {{ it.name }}">{{ icon('download') }}</a>{% endif %}
+        <button class="btn icon" type="button" data-frename="{{ it.rel }}" data-name="{{ it.name }}" title="{{ t('btn_rename') }}" aria-label="{{ t('btn_rename') }} {{ it.name }}">{{ icon('rename') }}</button>
+        <button class="btn icon danger" type="button" data-fdelete="{{ it.rel }}" data-name="{{ it.name }}" data-dir="{{ '1' if it.dir else '' }}" title="{{ t('btn_delete') }}" aria-label="{{ t('btn_delete') }} {{ it.name }}">{{ icon('trash') }}</button>
+      </div></td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% if not items %}<p class="empty">{{ t('files_empty') }}</p>{% endif %}
+  <p class="mut small" style="margin:0;padding:12px 20px 14px">{% set nd = items|selectattr('dir')|list|length %}{% set nf = items|rejectattr('dir')|list|length %}{{ t('files_dirs_1') if nd == 1 else t('files_dirs', n=nd) }} · {{ t('files_files_1') if nf == 1 else t('files_files', n=nf) }} · {{ t('files_max_upload', size=max_upload) }}</p>
+</section>
+
+{% if opened %}
+<section class="card" id="editor" aria-label="{{ t('files_editor') }}" data-root="{{ root }}" data-path="{{ opened.rel }}" style="display:flex;flex-direction:column;gap:14px">
+  <div class="sp">
+    <div><h2>{{ opened.name }}</h2><div class="mono small mut" style="margin-top:4px">/{{ root }}/{{ opened.rel }}</div></div>
+    <div class="row" style="gap:10px;align-items:center">
+      <span class="pill amber" id="ed-dirty" hidden>{{ t('files_unsaved') }}</span>
+      <a class="btn" href="/files/download?root={{ root }}&path={{ opened.rel|urlencode }}">{{ icon('download') }}{{ t('btn_download') }}</a>
+      <a class="btn" href="/files?root={{ root }}&path={{ rel|urlencode }}" id="ed-close">{{ t('close') }}</a>
+      {% if opened.text is not none %}<button class="btn primary" type="button" id="ed-save">{{ t('btn_save') }}</button>{% endif %}
+    </div>
+  </div>
+  {% if opened.text is not none %}
+  <textarea id="ed-text" class="editor" spellcheck="false" wrap="off" aria-label="{{ t('files_content') }}">{{ opened.text }}</textarea>
+  <p class="mut small" style="margin:0">{{ t('files_bak_note') }}</p>
+  {% elif not opened.editable %}
+  <p class="note grey">{{ t('files_too_big', size=opened.size_h) }}</p>
+  {% else %}
+  <p class="note grey">{{ t('files_binary', size=opened.size_h) }}</p>
+  {% endif %}
+</section>
+{% endif %}
+<p class="mut small" style="margin:0">{{ t('files_scope') }}</p>
+{% endblock %}

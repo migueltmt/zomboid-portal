@@ -24,7 +24,7 @@ def test_first_run_setup_then_login(app):
 def test_pages_render_in_both_languages(client):
     for lang, word in (("en", "Dashboard"), ("es", "Panel")):
         client.set_cookie("lang", lang)
-        for path in ("/", "/players", "/mods", "/server", "/world", "/console", "/backups"):
+        for path in ("/", "/players", "/mods", "/server", "/world", "/console", "/files", "/backups"):
             r = client.get(path)
             assert r.status_code == 200, (lang, path)
         assert word in client.get("/").get_data(as_text=True)
@@ -172,6 +172,51 @@ def test_resources_monitor_and_limits(client):
     post(client, "/api/resources", {"cores": 0})
     assert DOCKER.nano_cpus == 0
     assert "Server resources" in client.get("/").get_data(as_text=True)
+
+
+
+def test_files_browse_edit_upload_and_stay_inside(client):
+    import io as _io
+    from zportal import config
+    r = client.get("/files")
+    assert r.status_code == 200 and "Server/" in r.get_data(as_text=True)
+    assert client.get("/files?root=server&path=Server&open=Server/TestServer.ini").status_code == 200
+    # escaping the folders is refused, whatever the spelling
+    for bad in ("../data/auth.json", "/etc/passwd", "Server/../../data/auth.json", "..%2Fdata"):
+        assert client.get(f"/files/download?root=server&path={bad}").status_code == 404, bad
+    assert client.get("/files/download?root=nowhere&path=x").status_code == 404
+    (config.PZ_DATA / "link-out").symlink_to(config.DATA)
+    assert client.get("/files/download?root=server&path=link-out/auth.json").status_code == 404
+    assert not post(client, "/api/files/save", {"root": "server", "path": "link-out/auth.json", "text": "x"}).get_json()["ok"]
+    assert post(client, "/api/files/delete", {"root": "server", "path": "link-out"}).get_json()["ok"]
+    assert (config.DATA / "auth.json").exists()          # deleting the link left its target alone
+    # edit keeps a .bak
+    ini = config.PZ_DATA / "Server" / "TestServer.ini"
+    before = ini.read_text()
+    assert post(client, "/api/files/save", {"root": "server", "path": "Server/TestServer.ini", "text": before + "# hi\n"}).get_json()["ok"]
+    assert ini.read_text().endswith("# hi\n") and (ini.parent / "TestServer.ini.bak").read_text() == before
+    ini.write_text(before)
+    # folders, upload, rename, delete
+    assert post(client, "/api/files/mkdir", {"root": "server", "path": "", "name": "maps"}).get_json()["ok"]
+    assert not post(client, "/api/files/mkdir", {"root": "server", "path": "", "name": "../x"}).get_json()["ok"]
+    assert not post(client, "/api/files/mkdir", {"root": "server", "path": "", "name": "maps"}).get_json()["ok"]
+    r = client.post("/api/files/upload", data={"root": "server", "path": "maps", "files": (_io.BytesIO(b"hello"), "note.txt")},
+                    headers={"X-CSRF-Token": client.token}, content_type="multipart/form-data")
+    assert r.get_json()["ok"] and (config.PZ_DATA / "maps" / "note.txt").read_bytes() == b"hello"
+    r = client.post("/api/files/upload", data={"root": "server", "path": "maps", "files": (_io.BytesIO(b"x"), "../../evil.txt")},
+                    headers={"X-CSRF-Token": client.token}, content_type="multipart/form-data")
+    assert r.get_json()["ok"] and (config.PZ_DATA / "maps" / "evil.txt").exists()   # only the base name is used
+    assert client.get("/files/download?root=server&path=maps/note.txt").data == b"hello"
+    assert post(client, "/api/files/rename", {"root": "server", "path": "maps/note.txt", "name": "readme.txt"}).get_json()["ok"]
+    assert not post(client, "/api/files/rename", {"root": "server", "path": "", "name": "x"}).get_json()["ok"]
+    assert not post(client, "/api/files/delete", {"root": "server", "path": ""}).get_json()["ok"]
+    assert post(client, "/api/files/delete", {"root": "server", "path": "maps"}).get_json()["ok"]
+    assert not (config.PZ_DATA / "maps").exists()
+    # binary files are not shown as text
+    (config.PZ_DATA / "blob.bin").write_bytes(b"\0\1\2" * 10)
+    assert "not a text file" in client.get("/files?root=server&open=blob.bin").get_data(as_text=True)
+    (config.PZ_DATA / "blob.bin").unlink()
+    assert client.get("/files?root=backups").status_code == 200
 
 
 

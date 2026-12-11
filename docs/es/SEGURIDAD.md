@@ -18,6 +18,7 @@
 | Tokens CSRF | Otra página web no puede apretar botones de tu panel por ti. |
 | Sesiones | Caducan a las 12 horas; cambiar la contraseña cierra todas las sesiones. |
 | Cabeceras de seguridad | El panel no se puede meter dentro de otras páginas; las páginas no se guardan en caché. |
+| Página Archivos | Solo llega a dos carpetas: los datos del servidor y los backups. Se rechazan `..`, rutas absolutas y enlaces que apunten afuera; borrar un enlace nunca borra a lo que apunta. Al guardar un archivo queda una copia `.bak`. |
 | Permisos mínimos | El contenedor no tiene permisos especiales de Linux salvo los tres necesarios para editar los archivos del servidor; `no-new-privileges`. |
 
 ## El portero de Docker

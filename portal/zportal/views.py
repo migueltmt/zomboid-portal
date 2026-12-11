@@ -4,8 +4,8 @@ import shutil
 
 from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
-from . import (activity, backups, config, control, dockerapi, i18n, jobs, logs, mods, options, players, resources,
-               security, server, store)
+from . import (activity, backups, config, control, dockerapi, files, i18n, jobs, logs, mods, options, players,
+               resources, security, server, store)
 
 bp = Blueprint("views", __name__)
 SAFE_USER = re.compile(r"^[^\s\"';|&$`\\]{1,64}$")
@@ -173,6 +173,97 @@ def backup_download(name):
     except ValueError:
         abort(404)
     return send_file(path, as_attachment=True, download_name=path.name, mimetype="application/zip")
+
+
+@bp.route("/files")
+@security.login_required
+def files_page():
+    from datetime import datetime
+    root = request.args.get("root", "server")
+    if root not in files.ROOTS:
+        root = "server"
+    rel_in, open_in = request.args.get("path", ""), request.args.get("open", "")
+    error = None
+    try:
+        rel = files.clean_rel(rel_in)
+        items = files.listing(root, rel)
+    except (files.FileError, OSError) as exc:
+        error = T(exc.key, **exc.params) if isinstance(exc, files.FileError) else str(exc)
+        rel, items = "", []
+        try:
+            items = files.listing(root, "")
+        except (files.FileError, OSError):
+            pass
+    for it in items:
+        it["size_h"] = backups.human(it["size"])
+        it["when"] = datetime.fromtimestamp(it["mtime"], config.TZ) if it["mtime"] else None
+        it["rel"] = (rel + "/" + it["name"]).strip("/")
+    opened = None
+    if open_in:
+        try:
+            orel = files.clean_rel(open_in)
+            opened = files.info(root, orel)
+            opened.update(rel=orel, size_h=backups.human(opened["size"]))
+            if opened["dir"]:
+                opened = None
+        except (files.FileError, OSError):
+            opened = None
+    crumbs = []
+    acc = ""
+    for part in rel.split("/") if rel else []:
+        acc = (acc + "/" + part).strip("/")
+        crumbs.append((part, acc))
+    return render_template("files.html", page="files", root=root, rel=rel, items=items, crumbs=crumbs, opened=opened,
+                           parent=rel.rpartition("/")[0], error=error, st=dockerapi.state(),
+                           max_upload=backups.human(config.MAX_UPLOAD))
+
+
+@bp.route("/files/download")
+@security.login_required
+def files_download():
+    try:
+        path = files.resolve(request.args.get("root", ""), request.args.get("path", ""))
+    except files.FileError:
+        abort(404)
+    if not path.is_file():
+        abort(404)
+    return send_file(path, as_attachment=True, download_name=path.name)
+
+
+@bp.post("/api/files/<op>")
+@security.login_required
+def api_files(op):
+    is_form = op == "upload"
+    d = request.form if is_form else (request.get_json(silent=True) or {})
+    root, rel = d.get("root", ""), d.get("path", "")
+    try:
+        if op == "save":
+            bak = files.save_text(root, rel, d.get("text", ""))
+            activity.add("option", "act_file_saved", file=rel)
+            return ok(msg=T("toast_file_saved_bak", bak=bak))
+        if op == "mkdir":
+            name = files.mkdir(root, rel, d.get("name", ""))
+            activity.add("option", "act_folder_created", file=(rel + "/" + name).strip("/"))
+            return ok(msg=T("toast_folder_created", name=name))
+        if op == "rename":
+            new = files.rename(root, rel, d.get("name", ""))
+            activity.add("option", "act_file_renamed", file=rel, name=new)
+            return ok(msg=T("toast_renamed", name=new))
+        if op == "delete":
+            files.delete(root, rel)
+            activity.add("option", "act_file_deleted", file=rel)
+            return ok(msg=T("toast_deleted", name=rel.rpartition("/")[2]))
+        if op == "upload":
+            done = files.upload(root, rel, request.files.getlist("files"))
+            if not done:
+                return fail("err_files_none")
+            activity.add("option", "act_files_uploaded", n=len(done), file=rel or "/")
+            return ok(msg=T("toast_uploaded", n=len(done)))
+    except files.FileError as exc:
+        return fail(exc.key, **exc.params)
+    except OSError as exc:
+        return fail("err_files_os", error=exc.strerror or str(exc))
+    abort(404)
 
 
 # --------------------------------------------------------------------------- API

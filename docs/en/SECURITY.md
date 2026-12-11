@@ -18,6 +18,7 @@
 | CSRF tokens | Another web page cannot press buttons in your panel on your behalf. |
 | Sessions | Expire after 12 hours; changing the password logs everyone out. |
 | Security headers | The panel cannot be embedded in other sites; no caching of pages. |
+| Files page | Reaches only two folders: the server's data and the backups. `..`, absolute paths and links that point outside are refused; deleting a link never deletes what it points to. Saving a file keeps a `.bak` copy. |
 | Minimal container rights | All Linux capabilities are dropped except the three needed to edit the server's files; `no-new-privileges`. |
 
 ## The docker guard

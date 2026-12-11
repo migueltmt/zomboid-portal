@@ -17,6 +17,7 @@ You get the game server **and** a control panel you open in your browser. Nothin
 | **Mods** | Paste a Steam Workshop link: the portal finds the mod's name and Mod IDs, warns you about Build 41-only mods, and writes everything in the right Build 42 format. Reorder, turn on/off, check for updates. |
 | **Server & World** | Every option of the server `.ini` and the world `SandboxVars.lua`, with switches, menus and search. Undo before restarting. |
 | **Console & logs** | Run any server command. Live log with filters (connections, warnings, errors) and the noise hidden. |
+| **Files** | Browse the server's folder and the backups: open and edit text files (a `.bak` copy is kept), upload, download, rename, delete, new folders. Nothing else on the computer can be reached. |
 | **Backups** | One-click backups, automatic backups on a schedule, download, and safe restore (it stops the server, keeps a safety copy, restores, and starts it again). |
 | **Safe by design** | Password set on first launch, brute-force lock-out, CSRF protection, and a "docker guard" so the panel can only manage the game server container — nothing else on your computer. |
 | **English & Spanish** | Switch language at any time. Works on phones too. |
