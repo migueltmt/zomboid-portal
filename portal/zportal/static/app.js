@@ -350,6 +350,19 @@
     });
   }
 
+  if (page === "problems") {
+    const copy = $("#copy-report");
+    if (copy) copy.addEventListener("click", async () => {
+      const text = ($("#report") || {}).textContent || "";
+      try { await navigator.clipboard.writeText(text); }
+      catch (e) { const ta = document.createElement("textarea"); ta.value = text; document.body.append(ta); ta.select(); try { document.execCommand("copy"); } catch (e2) { /* ignore */ } ta.remove(); }
+      toast(T("toast_report_copied"));
+    });
+    $$("[data-disable]").forEach((b) => b.addEventListener("click", async () => {
+      try { await api("/api/mods/toggle", { wid: b.dataset.disable, enabled: false }); toast(T("toast_mod_disabled", { title: b.dataset.title })); b.disabled = true; } catch (e) { /* shown */ }
+    }));
+  }
+
   if (page === "mods") {
     let found = null;
     const pv = $("#mod-preview");

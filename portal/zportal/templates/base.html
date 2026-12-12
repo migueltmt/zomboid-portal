@@ -14,9 +14,9 @@
 <nav class="side" aria-label="{{ t('nav_label') }}">
   <div class="brand"><div class="logo">{{ icon('logo', 22) }}</div><div style="min-width:0"><b title="{{ server_name }}">{{ server_name }}</b><span>{{ t('brand_sub') }}</span></div></div>
   <div class="nav">
-    {% set nav_items = [('dashboard','/', 'panel', t('nav_dashboard')), ('players','/players','players', t('nav_players')), ('mods','/mods','mods', t('nav_mods')), ('server','/server','server', t('nav_server')), ('world','/world','world', t('nav_world')), ('console','/console','console', t('nav_console')), ('files','/files','folder', t('nav_files')), ('backups','/backups','backups', t('nav_backups'))] %}
+    {% set nav_items = [('dashboard','/', 'panel', t('nav_dashboard')), ('players','/players','players', t('nav_players')), ('mods','/mods','mods', t('nav_mods')), ('server','/server','server', t('nav_server')), ('world','/world','world', t('nav_world')), ('problems','/problems','warn', t('nav_problems')), ('console','/console','console', t('nav_console')), ('files','/files','folder', t('nav_files')), ('backups','/backups','backups', t('nav_backups'))] %}
     {% for key, href, ic, label in nav_items %}
-    <a href="{{ href }}" class="{{ 'on' if page == key }}"{% if page == key %} aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span>{% if key == 'players' and online_count %}<span class="badge">{{ online_count }}</span>{% endif %}</a>
+    <a href="{{ href }}" class="{{ 'on' if page == key }}"{% if page == key %} aria-current="page"{% endif %}>{{ icon(ic) }}<span>{{ label }}</span>{% if key == 'players' and online_count %}<span class="badge">{{ online_count }}</span>{% endif %}{% if key == 'problems' and problems_count %}<span class="badge warn">{{ problems_count }}</span>{% endif %}</a>
     {% endfor %}
   </div>
   <div class="side-foot">

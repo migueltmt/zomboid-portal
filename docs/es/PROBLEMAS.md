@@ -24,6 +24,10 @@ docker compose logs --tail 50 docker-guard    # el portero
 * **"wrong RCON password":** cambiaste `RCONPASSWORD` pero el servidor tiene la vieja en su `.ini`. Ejecuta `docker compose up -d` para que el contenedor arranque con el valor nuevo.
 * **ZimaOS:** si al importar se agregó `network_mode: bridge`, quítalo (mira abajo).
 
+## El servidor tiene errores o se cae: ¿qué mod es?
+
+Abre **Problemas** en el menú (sale un número ámbar cuando se encontró algo). Lee el log desde el último arranque, esconde el ruido normal de la Build 42 y agrupa los errores de verdad. Cada tarjeta dice qué mod del Workshop es probablemente el culpable y ofrece **Desactivar este mod**; **Copiar informe** da un texto para mandárselo al autor del mod. Si el servidor sigue funcionando mientras un mod imprime errores (por ejemplo, archivos de animación que faltan) es un aviso, no una caída. Falta de memoria o caída de Java sale en rojo: sube la RAM en **Servidor**.
+
 ## Sin acceso a Docker
 
 El Panel dice *Sin acceso a Docker* y Detener/Arrancar/Restaurar no funcionan.

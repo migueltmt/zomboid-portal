@@ -2,6 +2,12 @@
 
 Each version has a GitHub Release with these same notes. / Cada versión tiene su Release en GitHub con estas mismas notas.
 
+## 1.5.0
+
+**English:** new **Problems** page (menu, and an amber notice on the dashboard). It reads the log since the last server start, ignores the harmless Build 42 noise, groups the real errors and says which Workshop mod is probably behind each one (missing files, broken XML, missing required mod, Lua script errors, out of memory, Java crash). It also flags mods not made for Build 42 and a container that was killed or restarted by itself. Each mod problem has a "Turn this mod off" button, and "Copy report" gives plain text you can paste to a mod author. Just update the portal (no compose change).
+
+**Español:** nueva página **Problemas** (en el menú, y un aviso ámbar en el panel). Lee el log desde el último arranque del servidor, ignora el ruido inofensivo de la Build 42, agrupa los errores de verdad y dice qué mod del Workshop es probablemente el culpable (archivos que faltan, XML roto, mod requerido que falta, errores de scripts Lua, falta de memoria, caída de Java). También avisa de mods que no son para Build 42 y de un contenedor que se cerró o se reinició solo. Cada problema de mod tiene un botón "Desactivar este mod", y "Copiar informe" da un texto para pasárselo al autor del mod. Solo actualiza el portal (el compose no cambia).
+
 ## 1.4.3
 
 **English:** fixed "Internal Server Error" after adding a Workshop mod. Steam sends the mod's size and update time as text, and the Mods page tried to do maths on it. Mods already added keep working: the portal now reads those values safely. Just update the portal (no compose change).

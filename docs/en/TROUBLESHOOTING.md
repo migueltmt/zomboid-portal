@@ -24,6 +24,10 @@ docker compose logs --tail 50 docker-guard    # the guard
 * **"wrong RCON password":** you changed `RCONPASSWORD` but the server still has the old one in its `.ini`. Run `docker compose up -d` so the container restarts with the new value.
 * **ZimaOS:** if the import added `network_mode: bridge`, remove it (see below).
 
+## The server has errors or crashes: which mod is it?
+
+Open **Problems** in the menu (an amber number shows when something was found). It reads the log since the last start, hides the normal Build 42 noise and groups the real errors. Each card says which Workshop mod is probably behind it and offers **Turn this mod off**; **Copy report** gives text to send to the mod's author. A server that keeps running while a mod prints errors (for example missing animation files) is a warning, not a crash. Out of memory or a Java crash is red: raise the RAM in **Server**.
+
 ## No Docker access
 
 The Dashboard says *No Docker access* and Stop/Start/Restore do not work.

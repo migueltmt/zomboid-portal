@@ -40,6 +40,7 @@ def client(app):
     if not security.is_setup():
         security.set_password(PASSWORD)
         time.sleep(0.01)
+    security.FAILS_FILE.unlink(missing_ok=True)  # an earlier test may have used up the wrong-password attempts
     tok = csrf(c, "/login")
     r = c.post("/login", data={"password": PASSWORD, "csrf": tok})
     assert r.status_code == 302, r.get_data(as_text=True)[:300]

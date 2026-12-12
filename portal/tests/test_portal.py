@@ -24,7 +24,7 @@ def test_first_run_setup_then_login(app):
 def test_pages_render_in_both_languages(client):
     for lang, word in (("en", "Dashboard"), ("es", "Panel")):
         client.set_cookie("lang", lang)
-        for path in ("/", "/players", "/mods", "/server", "/world", "/console", "/files", "/backups"):
+        for path in ("/", "/players", "/mods", "/server", "/world", "/console", "/files", "/backups", "/problems"):
             r = client.get(path)
             assert r.status_code == 200, (lang, path)
         assert word in client.get("/").get_data(as_text=True)
@@ -165,7 +165,10 @@ def test_console_and_logs(client):
     assert "Players connected" in post(client, "/api/command", {"cmd": "players"}).get_json()["out"]
     lines = client.get("/api/logs").get_json()["lines"]
     kinds = {l["type"] for l in lines}
-    assert "spam" in kinds and "err" in kinds
+    assert "spam" in kinds and "info" in kinds
+    from zportal import logs
+    assert logs.classify("ERROR: Lua  f:0 st:9 at Lua(Mod).OnTick > attempted index: x of non-table: null") == "err"
+    assert logs.classify("ERROR: General f:0 st:9 > invalid room metaID 5 in cell 1,2 while reading map_meta.bin") == "spam"
 
 
 def test_resources_monitor_and_limits(client):
@@ -397,3 +400,66 @@ def _key_worker(q):
     from zportal import security
     q.put(security.secret_key())
 
+
+
+REAL_LOG = """LOG  : General      f:0 st:1> version=42.22.2 3d39148846
+ERROR: General      f:0 st:5 at Old.thing    > this error is from the start before this one
+LOG  : General      f:0 st:130,872,272> version=42.22.2 3d39148846
+LOG  : General      f:0 st:130,872,272> AnimNode.Parse threw an exception reading file: /home/steam/pz-dedicated/steamapps/workshop/content/108600/3171167894/mods/damnlib/common/media/AnimSets/player-vehicle/aim/damn_aim_down_spear.xml
+ERROR: General      f:0 st:130,872,272> AnimNode.Parse> Exception thrown
+\tzombie.util.PZXmlParserException: Exception thrown while parsing XML file "steamapps/workshop/content/108600/3171167894/mods/damnlib/common/media/animsets/player-vehicle/aim/damn_aim_down.xml"
+  Caused by:
+    java.io.FileNotFoundException: steamapps/workshop/content/108600/3171167894/mods/damnlib/common/media/animsets/player-vehicle/aim/damn_aim_down.xml (No such file or directory) at PZXmlUtil.parseXml(PZXmlUtil.java:56).
+LOG  : General      f:0 st:130,872,273> AnimNode.Parse threw an exception reading file: /home/steam/pz-dedicated/steamapps/workshop/content/108600/3171167894/mods/damnlib/common/media/AnimSets/player-vehicle/aim/damn_aim_2handed.xml
+ERROR: General      f:0 st:130,872,273> AnimNode.Parse> Exception thrown
+\tzombie.util.PZXmlParserException: Exception thrown while parsing XML file "steamapps/workshop/content/108600/3171167894/mods/damnlib/common/media/animsets/player-vehicle/aim/damn_aim_default.xml"
+  Caused by:
+    java.io.FileNotFoundException: steamapps/workshop/content/108600/3171167894/mods/damnlib/common/media/animsets/player-vehicle/aim/damn_aim_default.xml (No such file or directory) at PZXmlUtil.parseXml(PZXmlUtil.java:56).
+ERROR: Lua          f:0 st:130,942,114 at Lua(Vanilla).handleMannequinZone    > ERROR: Mannequin zone missing properties in media/maps/Muldraugh, KY/objects.lua coords: 13583, 1299, 0
+ERROR: General      f:0 st:130,943,181 at Basements.mergeRoomsOntoMetaCell    > duplicate RoomDef.metaID for room at 10707,9484,0
+WARN : Sprite       f:0 st:125,937,936 at IsoSpriteManager.AddSprite          > duplicate texture f_bushes_2_18 ignore ID=1061906, use ID=457746
+ERROR: Lua          f:0 st:130,950,000 at Lua(Mod).OnTick    > attempted index: x of non-table: null
+LOG  : Network      f:0 st:130,960,000> *** SERVER STARTED ****
+"""
+
+
+def test_problems_finds_the_mod_and_ignores_noise(client):
+    from zportal import problems, server
+    lines = REAL_LOG.splitlines()
+    listed = [{"wid": "3171167894", "title": "DAMN Lib", "mod_ids": ["damnlib"], "enabled_ids": ["damnlib"], "enabled": True}]
+    # only the last start counts
+    start = max(i for i, ln in enumerate(lines) if problems.START_RE.search(ln))
+    found = problems.analyze(lines[start:], listed)
+    kinds = {(p["kind"], p["mod"]["title"] if p["mod"] else None): p for p in found}
+    miss = kinds[("file_missing", "DAMN Lib")]
+    assert miss["count"] == 2 and miss["mod"]["known"] and miss["mod"]["wid"] == "3171167894"
+    assert "aim/damn_aim_default.xml" in miss["examples"]
+    assert ("script", None) in kinds  # a Lua error with no clear mod
+    # the normal Build 42 messages and the old start are not reported
+    assert len(found) == 2
+    # the same folder name is matched to a mod that is in the list by its Mod ID even without a Workshop id
+    other = problems.analyze(["ERROR: General f:0 st:1> boom", "  java.io.FileNotFoundException: C:/x/mods/damnlib/media/a.xml (nope)"], listed)
+    assert other[0]["mod"]["title"] == "DAMN Lib"
+
+
+def test_problems_page_and_badge(client, monkeypatch):
+    from zportal import problems, server
+    path = server.info()["log"]
+    original = open(path).read()
+    try:
+        open(path, "w").write(REAL_LOG)
+        problems._cache.update(key=None, v=None)
+        r = client.get("/problems?scan=1")
+        html = r.get_data(as_text=True)
+        assert r.status_code == 200 and "damnlib" in html.lower() or "DAMN" in html
+        assert "badge warn" in client.get("/").get_data(as_text=True)
+        client.set_cookie("lang", "es")
+        assert "Problemas" in client.get("/problems").get_data(as_text=True)
+        client.set_cookie("lang", "en")
+    finally:
+        open(path, "w").write(original)
+        problems._cache.update(key=None, v=None)
+    left = problems.scan(force=True)["problems"]
+    assert not left, left
+    assert "badge warn" not in client.get("/").get_data(as_text=True)
+    assert "No problems found" in client.get("/problems?scan=1").get_data(as_text=True)

@@ -21,6 +21,9 @@
 {% if srv.default_passwords %}
 <div class="banner" style="background:#2A1414;border-color:#6A2A2A;color:#F4B4B4"><div class="msg">{{ icon('warn', 20) }}<span>{{ t('default_passwords', names=srv.default_passwords|join(', ')) }}</span></div></div>
 {% endif %}
+{% if problems_count %}
+<div class="banner" style="background:#2A2310;border-color:#5C4A16;color:#F0D890"><div class="msg">{{ icon('warn', 20) }}<span>{{ t('prob_banner', n=problems_count) }}</span></div><a class="btn" href="/problems">{{ t('prob_see') }}</a></div>
+{% endif %}
 <section class="stats" aria-label="{{ t('summary') }}">
   <div class="card stat"><div class="k">{{ t('stat_online') }}</div><div class="v">{{ snap.online|length }}</div>
     <div class="s">{{ t('stat_known', n=snap.all|rejectattr('banned')|list|length) }}</div></div>

@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from flask import Flask, g, request
 
-from . import backups, config, gameversion, i18n, jobs, players, resources, security, server, store
+from . import backups, config, gameversion, i18n, jobs, players, problems, resources, security, server, store
 
 
 def create_app():
@@ -39,7 +39,8 @@ def create_app():
                 "version": config.VERSION, "fmt_dur": i18n.fmt_dur, "fmt_when": lambda d: i18n.fmt_when(lang, d),
                 "fmt_ago": lambda d: i18n.fmt_ago(lang, d), "fmt_time": i18n.fmt_time,
                 "label": lambda item: i18n.label(lang, item), "js_strings": i18n.js_strings(lang),
-                "online_count": len(store.read_json(players.FILE, {}).get("online", []))}
+                "online_count": len(store.read_json(players.FILE, {}).get("online", [])),
+                "problems_count": problems.summary()}
 
     gameversion.install_wrapper()
     if config.BACKGROUND:

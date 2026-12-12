@@ -13,7 +13,7 @@ TIME_RE = re.compile(r"\[(\d{2}-\d{2}-\d{2} )?(\d{2}:\d{2}:\d{2})")
 NOISE = ("could not find icon", "missing thumpsound", "no such model", "different number of attachments",
          "recursive require()", "new tag discovered that was not preprocessed", "failed", "windowshape",
          "isopropertytype", "tilepropertyaliasmap", "generatetilepropertylookuptables", "missing uiconfigscript",
-         "mannequin zone missing properties", "duplicate roomdef.metaid", "suspicious zone")
+         "mannequin zone missing properties", "duplicate roomdef.metaid", "suspicious zone", "invalid room metaid")
 
 
 def classify(line: str) -> str:

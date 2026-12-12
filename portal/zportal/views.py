@@ -4,7 +4,7 @@ import shutil
 
 from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
-from . import (activity, backups, config, control, dockerapi, files, gameversion, i18n, jobs, logs, mods, options,
+from . import (activity, backups, config, control, dockerapi, files, gameversion, i18n, jobs, logs, mods, options, problems,
                players, resources, security, server, store, updates)
 
 bp = Blueprint("views", __name__)
@@ -126,6 +126,40 @@ def mods_page():
     data = mods.state()
     return render_template("mods.html", page="mods", data=data, srv=server.info(),
                            build=server.build_version())
+
+
+def _problems_view(force=False):
+    """The scan result with every text already translated, for the page and the copy-report button."""
+    res = problems.scan(force=force)
+    items = []
+    for p in res["problems"]:
+        mod = p["mod"]
+        if mod and mod["known"]:
+            who = T("prob_mod_probable", title=mod["title"])
+        elif mod:
+            who = T("prob_mod_unlisted", title=mod["title"])
+        else:
+            who = T("prob_no_mod") if p["kind"] not in ("memory", "java", "c_oom", "c_restarts", "c_exit") else ""
+        items.append({**p, "title": T("prob_k_" + p["kind"], **p["params"]), "hint": T("prob_h_" + p["kind"]),
+                      "who": who, "times": T("prob_times", n=p["count"]),
+                      "can_disable": bool(mod and mod["known"] and mod["wid"] and mod["enabled"]),
+                      "is_off": bool(mod and mod["known"] and not mod["enabled"])})
+    out = {**res, "problems": items}
+    out["report"] = problems.report(res, lambda key, **kw: T(key, **kw))
+    return out
+
+
+@bp.route("/problems")
+@security.login_required
+def problems_page():
+    return render_template("problems.html", page="problems", data=_problems_view(force=request.args.get("scan") == "1"))
+
+
+@bp.get("/api/problems")
+@security.login_required
+def api_problems():
+    d = _problems_view(force=True)
+    return ok(state=d["state"], count=len(d["problems"]))
 
 
 @bp.route("/server")

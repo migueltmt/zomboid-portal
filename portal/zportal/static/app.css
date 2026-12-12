@@ -228,3 +228,7 @@ label.btn:focus-within,label.btn:focus{outline:2px solid var(--acc);outline-offs
 .other-b{margin-top:12px;max-width:320px}.other-b[hidden]{display:none}.other-b label{display:block;margin-bottom:6px}
 .switch-row{gap:12px;align-items:center;margin-top:4px}
 @media (max-width:700px){.ctl{width:100%}.ctl .btn-group{width:100%}.ctl .btn-group .btn{flex:1;padding:0 8px}}
+
+.nav .badge.warn{background:#3A2E0C;color:#F0C14B}
+.prob{border-left:4px solid #F0C14B}
+.prob.bad{border-left-color:#F26B6B}
