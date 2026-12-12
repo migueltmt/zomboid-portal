@@ -319,6 +319,19 @@ def test_version_file_matches_code():
     assert (Path(__file__).resolve().parents[2] / "VERSION").read_text().strip() == config.VERSION
 
 
+def test_normal_build42_noise_is_hidden_but_real_problems_are_not():
+    from zportal import logs
+    for line in ("WARN : General f:0 st:1 at XuiSkin$EntityUiStyle.Load > Could not find icon: Build_WallBrick, script = Brick Wall",
+                 "ERROR: Sound f:0 st:1 at BrokenFences.addBrokenTiles > Missing ThumpSound for breakable object fencing_01_1",
+                 'WARN : Lua f:0 st:1 at Lua(Vanilla).ISCampingMenu.lua > require("Camping/CCampfireSystem") failed',
+                 "zombie.core.properties.IsoPropertyType$IsoPropertyTypeNotFoundException: Property Name not found: WindowShape",
+                 "ERROR: Lua f:0 st:1 at Lua(Vanilla).handleMannequinZone > ERROR: Mannequin zone missing properties in media/maps"):
+        assert logs.classify(line) == "spam", line
+    assert logs.classify("ERROR: General f:0 st:1 at GameServer > Roles.getDefaultForAdmin() is null") == "err"
+    assert logs.classify("LOG  : Network f:0 st:1> *** SERVER STARTED ****") == "info"
+    assert logs.classify("Save failed: disk full") != "spam"
+
+
 def test_changelog_has_the_current_version():
     from pathlib import Path
     from zportal import config

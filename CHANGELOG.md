@@ -2,6 +2,12 @@
 
 Each version has a GitHub Release with these same notes. / Cada versión tiene su Release en GitHub con estas mismas notas.
 
+## 1.4.2
+
+**English:** the "Hide noise" switch in Console & logs now also hides the harmless messages every Build 42 start prints (missing icons and sounds, map data warnings). Real errors still show.
+
+**Español:** el interruptor "Ocultar ruido" de Consola y logs ahora también oculta los mensajes inofensivos que la Build 42 imprime en cada arranque (iconos y sonidos que faltan, avisos de datos del mapa). Los errores de verdad siguen saliendo.
+
 ## 1.4.1
 
 **English:** fixed importing the compose file in ZimaOS ("invalid interpolation format"): the game's start-up script now lives in a file the portal keeps in the server's `.portal` folder, so `docker-compose.yml` has no `$` signs. **Upgrading from 1.4.0:** copy the new `docker-compose.yml` (only the `entrypoint:` of `zomboid` changed).
