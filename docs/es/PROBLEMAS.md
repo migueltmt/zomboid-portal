@@ -51,6 +51,7 @@ Es normal: el juego arranca con 1 GB y crece hasta el límite que pusiste. Java 
 
 * Desde fuera necesitan tu IP **pública** y el puerto 16261. Mírala en [whatismyip.com](https://www.whatismyip.com/).
 * Abre **16261/udp y 16262/udp** hacia la IP local del equipo del servidor (y dale a ese equipo una IP fija).
+* En Build 42 solo hacen falta esos dos puertos UDP. Si aun así el servidor no sale en la lista de Steam, puedes abrir también **8766/udp y 8767/udp** (guías viejas los piden). No abras rangos TCP para jugadores.
 * La misma versión del juego que el servidor (rama normal de la 42, salvo que tengas un servidor de la 41).
 * Algunos proveedores de internet usan CGNAT (no tienes una IP pública real): abrir puertos no puede funcionar. Pídele a tu proveedor una IP pública, o usa una VPN como Tailscale/ZeroTier con tus amigos.
 
@@ -61,6 +62,14 @@ Es normal en muchos routers. En casa usa la IP local (`192.168.x.x`).
 ## Los mods no cargan
 
 Mira [Mods → Problemas](MODS.md#problemas).
+
+## Los mods no bajan, o falta un mod nuevo
+
+La imagen del juego instala un mod nuevo en el **segundo** arranque después de agregarlo, así que si falta un mod tras "Aplicar y reiniciar", reinicia una vez más. Si las descargas del Workshop siguen fallando, agrega `FORCESTEAMCLIENTSOUPDATE: "1"` en el `environment:` del servicio `zomboid` en `docker-compose.yml`, ejecuta `docker compose up -d` y quítalo cuando los mods bajen (el autor de la imagen dice que no se deje puesto si todo funciona).
+
+## Los reinicios tardan mucho
+
+Cada arranque revisa en Steam si hay una actualización del juego. En el **Panel**, en la tarjeta de la versión del juego, apaga **Actualizaciones** (baja la versión más nueva en cada arranque) y actualiza solo cuando quieras.
 
 ## El servidor se reinicia solo o va muy lento
 

@@ -13,7 +13,20 @@ TIME_RE = re.compile(r"\[(\d{2}-\d{2}-\d{2} )?(\d{2}:\d{2}:\d{2})")
 NOISE = ("could not find icon", "missing thumpsound", "no such model", "different number of attachments",
          "recursive require()", "new tag discovered that was not preprocessed", "failed", "windowshape",
          "isopropertytype", "tilepropertyaliasmap", "generatetilepropertylookuptables", "missing uiconfigscript",
-         "mannequin zone missing properties", "duplicate roomdef.metaid", "suspicious zone", "invalid room metaid")
+         "mannequin zone missing properties", "duplicate roomdef.metaid", "suspicious zone", "invalid room metaid", "sanitizing container name")
+
+
+SECRET_RE = re.compile(r"(?i)((?:admin|rcon)?\s*password\W{0,3}\s*(?:=|:|is)\s*)(\S+)")
+
+
+def mask(text: str) -> str:
+    """Hides passwords: the game prints ADMINPASSWORD in clear text when it starts."""
+    try:
+        for secret in server.info()["secrets"]:
+            text = text.replace(secret, "********")
+    except Exception:  # noqa: BLE001
+        pass
+    return SECRET_RE.sub(lambda m: m.group(1) + "********", text)
 
 
 def classify(line: str) -> str:
@@ -51,5 +64,5 @@ def tail(n: int = 400) -> list:
             continue
         kind = classify(line)
         m = TIME_RE.search(line)
-        out.append({"t": m.group(2) if m else "", "type": kind, "msg": line[:600]})
+        out.append({"t": m.group(2) if m else "", "type": kind, "msg": mask(line[:600])})
     return out

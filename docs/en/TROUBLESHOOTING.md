@@ -51,6 +51,7 @@ That is normal now: the game starts with 1 GB and grows up to the limit you set.
 
 * From outside, they need your **public** IP and port 16261. Check [whatismyip.com](https://www.whatismyip.com/).
 * Forward **16261/udp and 16262/udp** to the server computer's local IP (and give that computer a fixed IP).
+* On Build 42 only those two UDP ports are needed. If the server still does not show in the Steam server list, you can also forward **8766/udp and 8767/udp** (older guides ask for them). Do not forward TCP ranges for players.
 * Same game version as the server (Build 42 normal branch, unless you run a Build 41 server).
 * Some internet providers use CGNAT (no real public IP): port forwarding cannot work. Ask your provider for a public IP, or use a VPN such as Tailscale/ZeroTier for your friends.
 
@@ -61,6 +62,14 @@ Normal on many routers. Use the local IP (`192.168.x.x`) at home.
 ## Mods do not load
 
 See [Mods → Problems](MODS.md#problems).
+
+## Mods do not download, or a new mod is missing
+
+The game image installs a new mod on the **second** start after you add it, so if a mod is missing after "Apply & restart", restart once more. If the Workshop downloads still fail, add `FORCESTEAMCLIENTSOUPDATE: "1"` to the `zomboid` service's `environment:` in `docker-compose.yml`, run `docker compose up -d`, and remove it again once the mods download (the image's author says not to leave it on if everything works).
+
+## Restarts are slow
+
+Each start checks Steam for a game update. On the **Dashboard**, in the game-version card, turn off **Updates** (it downloads the newest game version at every start) and update only when you want to.
 
 ## The server restarts by itself or is very slow
 

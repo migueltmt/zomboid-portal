@@ -44,6 +44,9 @@ def info(max_age: float = 15.0) -> dict:
         "rcon_password": config.OVERRIDE_RCON_PASSWORD or env.get("RCONPASSWORD", ""),
         "rcon_hosts": hosts,
         "self_managed_mods": env.get("SELF_MANAGED_MODS", "").lower() in ("1", "true", "yes"),
+        "soft_reset": env.get("SOFTRESET", "").strip().lower() not in ("", "0", "false", "no", "off"),
+        "secrets": [v for v in (env.get("ADMINPASSWORD", ""), env.get("RCONPASSWORD", "")) if len(v) >= 4
+                    and not v.startswith("change-me")],
         "default_passwords": [k for k in ("ADMINPASSWORD", "RCONPASSWORD") if env.get(k, "").startswith("change-me")],
         "ini": config.PZ_DATA / "Server" / f"{name}.ini",
         "sandbox": config.PZ_DATA / "Server" / f"{name}_SandboxVars.lua",

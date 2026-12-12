@@ -2,6 +2,12 @@
 
 Each version has a GitHub Release with these same notes. / Cada versión tiene su Release en GitHub con estas mismas notas.
 
+## 1.5.1
+
+**English:** the game prints the admin password in clear text when it starts; the portal now hides passwords in the log viewer, in Problems and in "Copy report". Problems also checks three settings the game image warns about: **Soft Reset** turned on (it can crash the server), a server name with spaces or special characters (the admin account fails) and a mod list in the server's `.ini` that differs from the Mods page. The harmless "Sanitizing container name" message no longer shows as a problem. The mod screens now say a new mod may need a second restart. New guide notes: only UDP 16261 and 16262 are needed on Build 42 (8766/8767 are optional), `FORCESTEAMCLIENTSOUPDATE` for Workshop downloads, and turning off updates at every start for faster restarts. Just update the portal (no compose change).
+
+**Español:** el juego imprime la contraseña de admin en texto claro al arrancar; el portal ahora esconde las contraseñas en el visor de logs, en Problemas y en "Copiar informe". Problemas también revisa tres ajustes de los que avisa la imagen del juego: **Soft Reset** activado (puede tumbar el servidor), un nombre de servidor con espacios o caracteres especiales (falla la cuenta admin) y una lista de mods en el `.ini` del servidor distinta a la de la página Mods. El mensaje inofensivo "Sanitizing container name" ya no sale como problema. Las pantallas de mods ahora dicen que un mod nuevo puede necesitar un segundo reinicio. Notas nuevas en la guía: en Build 42 solo hacen falta los puertos UDP 16261 y 16262 (8766/8767 son opcionales), `FORCESTEAMCLIENTSOUPDATE` para las descargas del Workshop y apagar las actualizaciones en cada arranque para reiniciar más rápido. Solo actualiza el portal (el compose no cambia).
+
 ## 1.5.0
 
 **English:** new **Problems** page (menu, and an amber notice on the dashboard). It reads the log since the last server start, ignores the harmless Build 42 noise, groups the real errors and says which Workshop mod is probably behind each one (missing files, broken XML, missing required mod, Lua script errors, out of memory, Java crash). It also flags mods not made for Build 42 and a container that was killed or restarted by itself. Each mod problem has a "Turn this mod off" button, and "Copy report" gives plain text you can paste to a mod author. Just update the portal (no compose change).

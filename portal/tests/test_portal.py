@@ -463,3 +463,31 @@ def test_problems_page_and_badge(client, monkeypatch):
     assert not left, left
     assert "badge warn" not in client.get("/").get_data(as_text=True)
     assert "No problems found" in client.get("/problems?scan=1").get_data(as_text=True)
+
+
+def test_logs_hide_passwords(client):
+    from zportal import config, logs, server
+    path = server.info()["log"]
+    original = open(path).read()
+    try:
+        open(path, "w").write("LOG  : General f:0 st:1> version=42.22.2 3d39148846\n"
+                              "LOG  : General f:0 st:2> ADMINPASSWORD=Sup3rSecretValue created the admin user\n"
+                              "LOG  : General f:0 st:3> adminpassword: otherSecret99\n")
+        server._info.update(t=0.0, v=None)
+        text = str(client.get("/api/logs").get_json())
+        assert "Sup3rSecretValue" not in text and "otherSecret99" not in text and "********" in text
+    finally:
+        open(path, "w").write(original)
+        server._info.update(t=0.0, v=None)
+    assert logs.mask("password = hunter22 ok") == "password = ******** ok"
+    assert "Large Bucket" and logs.classify("ERROR: General f:0 st:5> Sanitizing container name 'Large Bucket', name may not contain whitespaces.") == "spam"
+
+
+def test_problems_config_checks(client, monkeypatch):
+    from zportal import problems, server
+    real = server.info
+    def fake_info(*a, **k):
+        v = dict(real(*a, **k)); v.update(soft_reset=True, name="My Server"); return v
+    monkeypatch.setattr(server, "info", fake_info)
+    kinds = {p["kind"] for p in problems._config([])}
+    assert {"soft_reset", "bad_name"} <= kinds

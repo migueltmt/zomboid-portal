@@ -128,6 +128,30 @@ def _structure(listed):
     return out
 
 
+def _config(listed):
+    """Settings that are known to cause trouble (no log needed)."""
+    out = []
+    srv = server.info()
+    if srv.get("soft_reset"):
+        out.append({"id": "cfg-softreset", "kind": "soft_reset", "severity": "bad", "count": 1, "mod": None,
+                    "examples": [], "params": {}})
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", srv.get("name") or ""):
+        out.append({"id": "cfg-name", "kind": "bad_name", "severity": "warn", "count": 1, "mod": None,
+                    "examples": [], "params": {"name": srv.get("name") or ""}})
+    try:
+        data = mods.state()
+        if not data.get("pending"):
+            want, have = mods.lines_for(data), mods._ini_lines()
+            norm = lambda v: {x.lstrip("\\").strip() for x in (v or "").split(";") if x.strip()}  # noqa: E731
+            if have and (norm(want["Mods"]) != norm(have.get("Mods")) or
+                         norm(want["WorkshopItems"]) != norm(have.get("WorkshopItems"))):
+                out.append({"id": "cfg-ini", "kind": "ini_mismatch", "severity": "warn", "count": 1, "mod": None,
+                            "examples": [], "params": {}})
+    except Exception:  # noqa: BLE001
+        pass
+    return out
+
+
 def analyze(lines, listed):
     """Group the error lines of a log. Returns a list of problem groups, worst first."""
     groups = {}
@@ -154,7 +178,7 @@ def analyze(lines, listed):
                                "severity": "bad" if kind in ("memory", "java") else "warn"}
         g["count"] += 1
         if example and example not in g["examples"] and len(g["examples"]) < 4:
-            g["examples"].append(example)
+            g["examples"].append(logs.mask(example))
     return list(groups.values())
 
 
@@ -169,7 +193,7 @@ def scan(force: bool = False) -> dict:
         return _cache["v"]
     lines, scope = _read()
     listed = mods.state().get("mods", [])
-    problems = _container() + _structure(listed)
+    problems = _container() + _config(listed) + _structure(listed)
     if lines is not None:
         problems += analyze(lines, listed)
     order = {"bad": 0, "warn": 1}
@@ -197,4 +221,4 @@ def report(result: dict, tr) -> str:
         who = f" | mod: {mod['title']} ({mod['wid'] or mod['name']})" if mod else ""
         out.append(f"- {tr('prob_k_' + p['kind'], **p['params'])} x{p['count']}{who}")
         out += [f"    {e}" for e in p["examples"]]
-    return "\n".join(out)
+    return logs.mask("\n".join(out))
