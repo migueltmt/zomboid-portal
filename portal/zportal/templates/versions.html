@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_versions') }}{% endblock %}
+{% block main %}
+<header class="top">
+  <div><h1>{{ t('nav_versions') }}</h1><p>{{ t('ver_sub') }}</p></div>
+</header>
+
+{% for v in versions %}
+{% set blocks = v['es'] if lang == 'es' and v['es'] else v['en'] %}
+<section class="card{{ " prob warn" if v.state == "new" }}" style="display:flex;flex-direction:column;gap:8px">
+  <div class="row" style="gap:10px;align-items:center">
+    <h2 style="margin:0">{{ v.version }}</h2>
+    {% if v.state == 'installed' %}<span class="tag green">{{ t('ver_installed') }}</span>{% endif %}
+    {% if v.state == 'new' %}<span class="tag amber">{{ t('ver_new') }}</span>{% endif %}
+  </div>
+  {% if v.state == 'new' %}<div class="small mut">{{ t('ver_new_note') }}</div>{% endif %}
+  {% for kind, content in blocks %}
+    {% if kind == 'ul' %}<ul class="small" style="margin:0 0 0 18px;padding:0">{% for item in content %}<li>{{ item|md_inline }}</li>{% endfor %}</ul>
+    {% else %}<p class="small" style="margin:0">{{ content|md_inline }}</p>{% endif %}
+  {% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

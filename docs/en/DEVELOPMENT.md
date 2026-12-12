@@ -47,6 +47,8 @@ GitHub Actions runs them on every push, plus `docker compose config` and `shellc
 
 Every push to `main` publishes `ghcr.io/migueltmt/zomboid-portal:latest` (amd64 + arm64). A tag `v1.2.3` also publishes `1.2.3` and `1.2`. Bump `VERSION` in `portal/zportal/config.py`.
 
+For each new version: add its section to `CHANGELOG.md` (English and Spanish), update `VERSION` and `config.VERSION`, and copy the changelog into the portal with `cp CHANGELOG.md portal/zportal/changelog.md` (the Versions page reads that copy; a test fails if they differ).
+
 > The first time the image is published, GitHub makes the package **private**. Open the package page (your profile → Packages → zomboid-portal → Package settings) and change its visibility to **Public**, otherwise `docker compose pull` fails for everyone else.
 
 ## Translations

@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-VERSION = "1.5.2"
+VERSION = "1.6.0"
 
 
 def env(name: str, default=None):

@@ -24,7 +24,7 @@ def test_first_run_setup_then_login(app):
 def test_pages_render_in_both_languages(client):
     for lang, word in (("en", "Dashboard"), ("es", "Panel")):
         client.set_cookie("lang", lang)
-        for path in ("/", "/players", "/mods", "/server", "/world", "/console", "/files", "/backups", "/problems"):
+        for path in ("/", "/players", "/mods", "/server", "/world", "/console", "/files", "/backups", "/problems", "/versions"):
             r = client.get(path)
             assert r.status_code == 200, (lang, path)
         assert word in client.get("/").get_data(as_text=True)
@@ -502,3 +502,18 @@ def test_problems_ignores_missing_optional_folder():
     assert problems.analyze(lines, []) == []
     lines[2] = lines[2].replace("actiongroups", "animsets/x.xml")
     assert len(problems.analyze(lines, [])) == 1
+
+
+def test_versions_page_and_changelog_copy(client):
+    from pathlib import Path
+    from zportal import changelog, config
+    root = Path(__file__).resolve().parents[2] / "CHANGELOG.md"
+    if root.exists():  # the copy inside the portal must be the same file
+        assert root.read_text(encoding="utf-8") == changelog.LOCAL.read_text(encoding="utf-8"), "copy CHANGELOG.md to portal/zportal/changelog.md"
+    vs = changelog.versions(fetch=False)
+    assert vs[0]["version"] == config.VERSION and vs[0]["state"] == "installed"
+    assert any(v["version"] == "1.0.0" for v in vs) and all(v["en"] and v["es"] for v in vs)
+    client.set_cookie("lang", "es")
+    html = client.get("/versions").get_data(as_text=True)
+    assert "Versiones" in html and "Instalada" in html and "<code>" in html
+    assert str(changelog.inline("<b>x</b> **y**")) == "&lt;b&gt;x&lt;/b&gt; <b>y</b>"

@@ -2,6 +2,12 @@
 
 Each version has a GitHub Release with these same notes. / Cada versión tiene su Release en GitHub con estas mismas notas.
 
+## 1.6.0
+
+**English:** new **Versions** page in the menu: every version of the portal and what changed in it, in your language, with the installed one marked. When a newer version exists, its notes show as "Available" so you can read what it brings before pressing Update now. Just update the portal (no compose change).
+
+**Español:** nueva página **Versiones** en el menú: todas las versiones del portal y lo que cambió en cada una, en tu idioma, con la instalada marcada. Cuando hay una versión más nueva, sus notas salen como "Disponible" para que leas qué trae antes de pulsar Actualizar ahora. Solo actualiza el portal (el compose no cambia).
+
 ## 1.5.2
 
 **English:** Problems no longer reports "AdvancedAnimator … visitFileFailed" when the game only looks in a mod's optional folder that does not exist (for example `media/actiongroups` in CHOPPERS). That is normal and harmless. Missing *files* (like DAMN Lib's animation files) are still reported. Just update the portal.

@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from flask import Flask, g, request
 
-from . import backups, config, gameversion, i18n, jobs, players, problems, resources, security, server, store
+from . import backups, changelog, config, gameversion, i18n, jobs, players, problems, resources, security, server, store
 
 
 def create_app():
@@ -30,6 +30,7 @@ def create_app():
         return security.headers(resp)
 
     app.jinja_env.filters["todt"] = i18n._dt
+    app.jinja_env.filters["md_inline"] = changelog.inline
 
     @app.context_processor
     def _globals():

@@ -248,6 +248,7 @@ EN = {
     "act_portal_update": "Portal update requested", "act_game_auto_on": "Game updates at every start: on", "act_game_auto_off": "Game updates at every start: off",
     "act_game_branch": "Game version set to “{name}” (applies on restart)",
     # problems page
+    "nav_versions": "Versions", "ver_sub": "Everything that changed in each version of the portal", "ver_installed": "Installed", "ver_new": "Available", "ver_new_note": "Not installed yet. Press Update now on the Dashboard to get it.",
     "nav_problems": "Problems", "prob_sub": "What is going wrong on the server, and which mod is probably behind it",
     "prob_state_ok": "No problems found", "prob_state_warn": "Warnings found", "prob_state_bad": "Problems found",
     "prob_scope_last_start": "Looking at the log since the last start of the server.",
@@ -513,6 +514,7 @@ ES = {
     "act_portal_update": "Se pidió actualizar el portal", "act_game_auto_on": "Actualizar el juego en cada arranque: sí", "act_game_auto_off": "Actualizar el juego en cada arranque: no",
     "act_game_branch": "Versión del juego a “{name}” (se aplica al reiniciar)",
     # problems page
+    "nav_versions": "Versiones", "ver_sub": "Todo lo que cambió en cada versión del portal", "ver_installed": "Instalada", "ver_new": "Disponible", "ver_new_note": "Todavía no instalada. Pulsa Actualizar ahora en el Panel para tenerla.",
     "nav_problems": "Problemas", "prob_sub": "Qué está fallando en el servidor y qué mod es probablemente el culpable",
     "prob_state_ok": "No se encontraron problemas", "prob_state_warn": "Se encontraron avisos", "prob_state_bad": "Se encontraron problemas",
     "prob_scope_last_start": "Mirando el log desde el último arranque del servidor.",

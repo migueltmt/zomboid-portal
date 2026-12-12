@@ -4,7 +4,7 @@ import shutil
 
 from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
-from . import (activity, backups, config, control, dockerapi, files, gameversion, i18n, jobs, logs, mods, options, problems,
+from . import (activity, changelog, backups, config, control, dockerapi, files, gameversion, i18n, jobs, logs, mods, options, problems,
                players, resources, security, server, store, updates)
 
 bp = Blueprint("views", __name__)
@@ -153,6 +153,12 @@ def _problems_view(force=False):
 @security.login_required
 def problems_page():
     return render_template("problems.html", page="problems", data=_problems_view(force=request.args.get("scan") == "1"))
+
+
+@bp.route("/versions")
+@security.login_required
+def versions_page():
+    return render_template("versions.html", page="versions", versions=changelog.versions(), upd=updates.latest(fetch=False))
 
 
 @bp.get("/api/problems")
