@@ -4,8 +4,8 @@ import shutil
 
 from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
-from . import (activity, backups, config, control, dockerapi, files, i18n, jobs, logs, mods, options, players,
-               resources, security, server, store)
+from . import (activity, backups, config, control, dockerapi, files, gameversion, i18n, jobs, logs, mods, options,
+               players, resources, security, server, store, updates)
 
 bp = Blueprint("views", __name__)
 SAFE_USER = re.compile(r"^[^\s\"';|&$`\\]{1,64}$")
@@ -109,7 +109,7 @@ def dashboard():
     nxt = backups.next_run(sched)
     last = next((b for b in backups.all_backups()), None)
     return render_template("dashboard.html", page="dashboard", st=status_data(), snap=snap, srv=server.info(),
-                           res=resources.settings(),
+                           res=resources.settings(), game=gameversion.settings(), upd=updates.latest(fetch=False),
                            activity=[i18n.activity_view(g.lang, a) for a in activity.recent(7)], next_backup=nxt, last_backup=last, sched=sched,
                            pending=sum(len(v) for v in options.pending().values()) + (1 if mods.state().get("pending") else 0))
 
@@ -306,6 +306,60 @@ def api_resources_save():
         activity.add("option", "act_ram", n=int(ram))
     return ok(ram_changed=r["ram_changed"], cores_changed=r["cores_changed"],
               msg=T("toast_res_cores") if r["cores_changed"] and not r["ram_changed"] else T("toast_res_saved"))
+
+
+@bp.route("/api/update")
+@security.login_required
+def api_update_check():
+    """Is there a newer portal? (?force=1 asks GitHub again.)"""
+    return ok(**updates.latest(force=request.args.get("force") == "1"))
+
+
+@bp.post("/api/update")
+@security.login_required
+def api_update_now():
+    if not updates.can_update():
+        return fail("err_no_updater")
+    if not updates.reachable():
+        return fail("err_updater_down", 502)
+    try:
+        updates.trigger()
+    except RuntimeError:
+        return fail("err_no_updater")
+    activity.add("server", "act_portal_update")
+    return ok(msg=T("toast_updating"))
+
+
+@bp.post("/api/game")
+@security.login_required
+def api_game_save():
+    """Game version (Steam branch) and 'update the game every time it starts'."""
+    d = request.get_json(silent=True) or {}
+    auto = d.get("auto")
+    branch = d.get("branch")
+    changed_auto = False
+    if auto is not None:
+        changed_auto = gameversion.save_auto(bool(auto))
+        if changed_auto:
+            activity.add("option", "act_game_auto_on" if auto else "act_game_auto_off")
+    if branch is None:
+        return ok(msg=T("toast_game_saved"))
+    branch = str(branch).strip()
+    if not gameversion.BRANCH_RE.match(branch):
+        return fail("err_game_branch")
+    if branch == gameversion.settings()["branch"]:
+        return ok(msg=T("toast_game_saved"))
+
+    def fn(log):
+        try:
+            backups.create("safety", log, note="before-version-change")
+        except Exception as exc:  # noqa: BLE001 - a brand new server has nothing to back up yet
+            log("job_backup_skipped", error=str(exc))
+        gameversion.save_branch(branch)
+        activity.add("option", "act_game_branch", name=branch)
+        log("job_branch_saved", name=branch)
+        return "job_branch_done"
+    return start_job("job_name_branch", fn)
 
 
 @bp.route("/api/job")

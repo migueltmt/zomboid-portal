@@ -44,6 +44,10 @@ How it works: the compose file starts the game through a short wrapper. If the f
 
 To go back to the `MEMORY` value of the compose file, delete `.portal/memory` from the server data and restart.
 
+## Game version and updates (from the Dashboard)
+
+See [Updating → Game version](UPDATING.md#game-version). Behind the scenes the portal writes small files (`branch`, `update`, `memory`) in the server's `.portal` folder and the game's start-up wrapper in `docker-compose.yml` reads them. RAM: the game starts with 1 GB (`MIN_MEMORY`) and may grow up to the value you choose (`MAX_MEMORY`).
+
 ## Ports
 
 | Port | Used by | Change it |

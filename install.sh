@@ -151,6 +151,7 @@ if [ "$FRESH" = "1" ]; then
   fi
   ADMIN="${ADMIN//\"/}"; ADMIN="${ADMIN//\\/}"   # quotes and backslashes would break the compose file
   RCON="$(random_text 32)"
+  UPDTOKEN="$(random_text 40)"
   TZNAME="$(cat /etc/timezone 2>/dev/null || timedatectl show -p Timezone --value 2>/dev/null || echo UTC)"
   TZNAME="$(ask "Time zone" "${TZ:-$TZNAME}")"
   RAM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 8192)
@@ -163,6 +164,7 @@ if [ "$FRESH" = "1" ]; then
     -e "s|SERVERNAME: \"MyZomboidServer\"|SERVERNAME: \"$(esc "$NAME")\"|" \
     -e "s|ADMINPASSWORD: \"change-me-admin-password\"|ADMINPASSWORD: \"$(esc "$ADMIN")\"|" \
     -e "s|RCONPASSWORD: \"change-me-rcon-password\"|RCONPASSWORD: \"$(esc "$RCON")\"|" \
+    -e "s|change-me-updater-token|${UPDTOKEN}|g" \
     -e "s|MEMORY: \"4096m\"|MEMORY: \"${MEM}m\"|" \
     -e "s|TZ: \"America/New_York\"|TZ: \"$(esc "$TZNAME")\"|g" \
     docker-compose.yml

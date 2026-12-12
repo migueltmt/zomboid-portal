@@ -12,7 +12,7 @@ Obtienes el servidor del juego **y** un panel de control que abres en el navegad
 
 | | |
 |---|---|
-| **Panel** | Estado del servidor, tiempo encendido, jugadores en línea, uso de CPU y RAM en vivo, próximo y último backup, actividad reciente. Cambia la RAM y los núcleos del servidor. Guardar, reiniciar y mandar un mensaje a todos con un clic. |
+| **Panel** | Estado del servidor, tiempo encendido, jugadores en línea, uso de CPU y RAM en vivo, próximo y último backup, actividad reciente. Botones Arrancar, Detener y Reiniciar. Ve la versión del juego y elige otra (estable, Build 41…). Cambia la RAM y los núcleos del servidor. Aviso de versión nueva con botón **Actualizar ahora** para el portal. |
 | **Jugadores** | Quién está conectado y desde hace cuánto, tiempo total, sesiones, última vez. Expulsar, banear, desbanear y cambiar roles. |
 | **Mods** | Pega un enlace del Steam Workshop: el portal encuentra el nombre y los Mod IDs, te avisa si el mod es solo de la 41 y escribe todo en el formato correcto de la 42. Ordenar, activar/desactivar, buscar actualizaciones. |
 | **Servidor y Mundo** | Todas las opciones del `.ini` y del `SandboxVars.lua`, con interruptores, menús y buscador. Deshacer antes de reiniciar. |
@@ -53,6 +53,7 @@ Paso a paso para cada sistema: **[docs/es/INSTALACION.md](docs/es/INSTALACION.md
 
 * **zomboid-server**: el juego, con la [imagen de Danixu](https://github.com/Danixu/project-zomboid-server-docker).
 * **portal**: este proyecto (Python/Flask). Lee solo el nombre del servidor y la contraseña RCON del contenedor del juego.
+* **updater** (actualizador): [Watchtower](https://github.com/nicholas-fedor/watchtower) (versión mantenida). No hace nada solo: al pulsar **Actualizar ahora** descarga la imagen nueva del portal y reinicia solo el portal. Sin puertos abiertos; es opcional (borra su bloque si no lo quieres).
 * **docker-guard**: [wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy), configurado para que el portal solo pueda ver, leer el uso de CPU/RAM, detener, arrancar y poner el límite de CPU del contenedor del juego.
 
 ## Documentación

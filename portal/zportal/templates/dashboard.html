@@ -7,10 +7,14 @@
     <div class="row" style="align-items:center;gap:12px"><h1>{{ t('nav_dashboard') }}</h1><span class="pill {{ st.state }}">{{ t('state_' + st.state) }}</span></div>
     <p>{% if st.uptime is not none %}{{ t('up_since', time=fmt_dur(st.uptime)) }}{% elif st.state == 'stopped' %}{{ t('stopped_hint') }}{% else %}{{ t('starting_hint') }}{% endif %}</p>
   </div>
-  <div class="row" style="gap:10px">
-    <button class="btn" data-act="save">{{ icon('save') }}{{ t('btn_save_world') }}</button>
-    <button class="btn danger" data-act="restart">{{ icon('restart') }}{{ t('btn_restart') }}</button>
-    <button class="btn primary" data-act="message">{{ icon('megaphone') }}{{ t('btn_message_all') }}</button>
+  <div class="row ctl" style="gap:10px">
+    <div class="btn-group" role="group" aria-label="{{ t('ctl_server') }}">
+      <button class="btn" data-act="start" {{ 'disabled' if st.state in ('online', 'starting') }}>{{ icon('play') }}{{ t('btn_start') }}</button>
+      <button class="btn" data-act="stop" {{ 'disabled' if st.state == 'stopped' }}>{{ icon('stop') }}{{ t('btn_stop') }}</button>
+      <button class="btn danger" data-act="restart" {{ 'disabled' if st.state == 'stopped' }}>{{ icon('restart') }}{{ t('btn_restart') }}</button>
+    </div>
+    <button class="btn" data-act="save" {{ 'disabled' if st.state != 'online' }}>{{ icon('save') }}{{ t('btn_save_world') }}</button>
+    <button class="btn primary" data-act="message" {{ 'disabled' if st.state != 'online' }}>{{ icon('megaphone') }}{{ t('btn_message_all') }}</button>
   </div>
 </header>
 
@@ -38,11 +42,59 @@
     <div class="s" id="cpu-sub">{% if res.cores_now %}{{ t('res_cores_some', n=res.cores_now, total=lim.cores) }}{% else %}{{ t('res_cores_all', total=lim.cores) }}{% endif %}</div>
   </div>
   <div class="card stat">
-    <div class="sp"><div class="k">{{ t('res_ram') }}</div><span class="live">{{ t('res_live') }}</span></div>
-    <div class="v"><span id="ram-v">—</span> GB <small>/ <span id="ram-max">{{ (res.applied_mb / 1024)|round(1)|string|replace('.0','') if res.applied_mb else '—' }}</span> GB</small></div>
+    <div class="sp"><div class="k">{{ t('res_ram_used') }}</div><span class="live">{{ t('res_live') }}</span></div>
+    <div class="v"><span id="ram-v">—</span> GB <small>{{ t('res_limit_of') }} <span id="ram-max">{{ (res.applied_mb / 1024)|round(1)|string|replace('.0','') if res.applied_mb else '—' }}</span> GB</small></div>
     <div class="meter" role="progressbar" aria-label="{{ t('res_ram') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ram-meter"><div id="ram-fill"></div></div>
     <div class="s" id="ram-sub">—</div>
   </div>
+</section>
+
+<section class="res-use ver" aria-label="{{ t('ver_title') }}" id="ver">
+  <div class="card stat">
+    <div class="sp"><div class="k">{{ t('ver_game') }}</div>
+      <span class="pill {{ 'amber' if game.pending else '' }}" {% if not game.pending %}hidden{% endif %}>{{ t('ver_pending') }}</span></div>
+    <div class="v">{{ game.version or '—' }}</div>
+    <div class="s">{{ t('branch_' + game.applied_kind, name=game.applied) }}{% if game.auto %} · {{ t('ver_auto_on') }}{% else %} · {{ t('ver_auto_off') }}{% endif %}</div>
+  </div>
+  <div class="card stat" id="portal-ver" data-latest="{{ upd.latest or '' }}" data-can="{{ 1 if upd.can_update else 0 }}" data-current="{{ upd.current }}">
+    <div class="sp"><div class="k">{{ t('ver_portal') }}</div>
+      <span class="pill amber" id="upd-pill" {% if not upd.available %}hidden{% endif %}>{{ t('upd_new', v=upd.latest) }}</span></div>
+    <div class="v">{{ upd.current }}</div>
+    <div class="s" id="upd-sub">{% if upd.available %}{{ t('upd_available_sub', v=upd.latest) }}{% else %}{{ t('upd_checking') }}{% endif %}</div>
+    <div class="upd-act" id="upd-act" {% if not upd.available %}hidden{% endif %}>
+      {% if upd.can_update %}<button type="button" class="btn primary sm" id="upd-now">{{ icon('update', 16) }}{{ t('btn_update_now') }}</button>
+      {% else %}<span class="mut small">{{ t('upd_manual') }}</span> <code>docker compose pull &amp;&amp; docker compose up -d</code>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="gv" id="game-form" data-branch="{{ game.branch }}" data-auto="{{ 1 if game.auto else 0 }}" data-applied-kind="{{ game.applied_kind }}">
+  <div class="sp"><h2 id="gv">{{ t('game_title') }}</h2>
+    <span class="pill amber" id="game-pending" {% if not game.pending %}hidden{% endif %}>{{ t('game_pending', name=game.branch) }}</span></div>
+  <div class="res-cols">
+    <div>
+      <div class="lbl">{{ t('game_branch_title') }}</div>
+      <p class="help">{{ t('game_branch_help') }}</p>
+      <div class="core-chips" role="radiogroup" aria-label="{{ t('game_branch_title') }}" id="branches">
+        <button type="button" role="radio" data-b="public" aria-checked="{{ 'true' if game.branch == 'public' else 'false' }}">{{ t('game_stable') }}</button>
+        <button type="button" role="radio" data-b="b41multiplayer" aria-checked="{{ 'true' if game.branch == 'b41multiplayer' else 'false' }}">{{ t('game_b41') }}</button>
+        <button type="button" role="radio" data-b="" aria-checked="{{ 'true' if game.branch not in ('public', 'b41multiplayer') else 'false' }}">{{ t('game_other') }}</button>
+      </div>
+      <div class="other-b" id="other-b" {% if game.branch in ('public', 'b41multiplayer') %}hidden{% endif %}>
+        <label for="branch-name" class="small mut">{{ t('game_other_label') }}</label>
+        <input id="branch-name" class="inp" maxlength="40" autocomplete="off" spellcheck="false" value="{{ game.branch if game.branch not in ('public', 'b41multiplayer') else '' }}">
+      </div>
+      <p class="warn-txt" id="branch-warn" hidden>{{ t('game_warn_41') }}</p>
+    </div>
+    <div>
+      <div class="lbl">{{ t('game_auto_title') }}</div>
+      <p class="help">{{ t('game_auto_help') }}</p>
+      <label class="row small switch-row"><span class="sw"><input type="checkbox" id="game-auto" {{ 'checked' if game.auto }}><span></span></span>{{ t('game_auto_label') }}</label>
+    </div>
+  </div>
+  <div class="res-foot"><span class="mut small">{{ t('game_note') }}</span>
+    <div class="row" style="gap:10px"><button type="button" class="btn" id="game-discard" disabled>{{ t('btn_discard') }}</button>
+      <button type="button" class="btn primary" id="game-save" disabled>{{ t('btn_save_changes') }}</button></div></div>
 </section>
 
 <section class="card" aria-labelledby="rs" id="res-form" data-ram="{{ (res.ram_mb // 1024) if res.ram_mb else 4 }}" data-cores="{{ res.cores }}"

@@ -219,3 +219,12 @@ label.btn:focus-within,label.btn:focus{outline:2px solid var(--acc);outline-offs
 @media (max-width:900px){.t.files th:nth-child(3),.t.files td:nth-child(3){display:none}.t.files th:first-child{width:auto!important}.editor{min-height:300px}}
 @media (max-width:600px){.t.files th:nth-child(2),.t.files td:nth-child(2){display:none}.t.files .acts{gap:4px}}
 @media (max-width:600px){.t.files td{padding:10px 8px}.t.files .btn.icon{width:38px;height:38px}}
+
+.btn-group{display:inline-flex;border-radius:10px}.btn-group .btn{border-radius:0}.btn-group .btn+.btn{margin-left:-1px}
+.btn-group .btn:first-child{border-radius:10px 0 0 10px}.btn-group .btn:last-child{border-radius:0 10px 10px 0}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ver .upd-act{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ver .upd-act[hidden],.ver .pill[hidden]{display:none}
+.ver code{font:12px var(--mono);background:#11151A;padding:3px 8px;border-radius:6px;color:var(--tx2)}
+.other-b{margin-top:12px;max-width:320px}.other-b[hidden]{display:none}.other-b label{display:block;margin-bottom:6px}
+.switch-row{gap:12px;align-items:center;margin-top:4px}
+@media (max-width:700px){.ctl{width:100%}.ctl .btn-group{width:100%}.ctl .btn-group .btn{flex:1;padding:0 8px}}

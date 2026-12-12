@@ -151,3 +151,15 @@ def build_version():
         return m.group(1) if m else None
     except OSError:
         return None
+
+
+def game_version():
+    """The full game version, like '42.22.2', read from the server log (None if not there yet)."""
+    import re
+    try:
+        with open(info()["log"], "rb") as fh:
+            head = fh.read(400_000).decode("utf-8", errors="replace")
+        found = re.findall(r"version=(\d+\.\d+(?:\.\d+)?)", head)
+        return found[-1] if found else None
+    except OSError:
+        return None

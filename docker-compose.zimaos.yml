@@ -23,20 +23,37 @@ services:
       SERVERNAME: "MyZomboidServer"                 # >>> CHANGE <<< your server's name (letters and numbers, no spaces)
       ADMINPASSWORD: "change-me-admin-password"     # >>> CHANGE <<< password of the in-game "admin" account
       RCONPASSWORD: "change-me-rcon-password"       # >>> CHANGE <<< any long random text (the portal uses it; you never type it)
-      MEMORY: "4096m"                               # RAM for the game (starting value; change it later from the portal's Dashboard)
+      MEMORY: "4096m"                               # most RAM the game may use (change it later from the portal's Dashboard)
+      FORCEUPDATE: "1"                              # download the game's latest version every time it starts (switch it in the portal)
       SELF_MANAGED_MODS: "true"                     # lets the portal manage mods. Keep it "true"
       TZ: "America/New_York"                        # your time zone (list: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)
-    # Starts the game normally. If you changed the RAM in the portal, it uses that value
-    # (a file with only a number like "6144m"; anything else is ignored).
+    # Starts the game normally, but first reads what you chose in the portal's Dashboard (small files in
+    # the game's .portal folder; anything that does not look right is ignored):
+    #   memory  -> the most RAM the game may use, like "6144m". It starts with 1 GB and grows up to that.
+    #   branch  -> the game version to download from Steam ("public" is the normal one).
+    #   update  -> "0" to not download updates when it starts.
     entrypoint:
       - /bin/bash
       - -c
       - |
-        f=/home/steam/Zomboid/.portal/memory
-        if [ -f "$$f" ]; then
-          m=$$(head -c 16 "$$f" | tr -d '[:space:]')
-          if [[ "$$m" =~ ^[0-9]{3,6}m$$ ]]; then export MEMORY="$$m"; unset MIN_MEMORY MAX_MEMORY; echo "[portal] RAM for the game: $$m"; fi
+        d=/home/steam/Zomboid/.portal
+        m="$${MEMORY:-4096m}"
+        if [ -f "$$d/memory" ]; then
+          x=$$(head -c 16 "$$d/memory" | tr -d '[:space:]')
+          if [[ "$$x" =~ ^[0-9]{3,6}m$$ ]]; then m="$$x"; fi
         fi
+        if [[ "$$m" =~ ^([0-9]+)m$$ ]]; then
+          n="$${BASH_REMATCH[1]}"
+          if [ "$$n" -ge 2048 ]; then lo=1024; else lo=$$((n / 2)); fi
+          export MIN_MEMORY="$${lo}m" MAX_MEMORY="$$m"; unset MEMORY
+          echo "[portal] RAM for the game: from $${lo}m up to $$m"
+        fi
+        if [ -f "$$d/branch" ]; then
+          b=$$(head -c 41 "$$d/branch" | tr -d '[:space:]')
+          if [[ "$$b" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$$ ]]; then export STEAMAPPBRANCH="$$b"; echo "[portal] game version (Steam branch): $$b"; fi
+        fi
+        if [ -f "$$d/update" ] && [ "$$(head -c 1 "$$d/update")" = "0" ]; then export FORCEUPDATE=0; fi
+        if [ -f "$$d/update-once" ]; then export FORCEUPDATE=1; fi
         exec /server/scripts/entry.sh "$$@"
       - zomboid
     ports:
@@ -55,8 +72,12 @@ services:
     depends_on:
       - zomboid
       - docker-guard
+    labels:
+      com.centurylinklabs.watchtower.enable: "true" # the updater below may update this one (only when you press the button)
     environment:
       TZ: "America/New_York"                        # same time zone as above (used for backup times)
+      UPDATER_URL: "http://zomboid-updater:8080"    # the updater below: powers the "Update now" button
+      UPDATER_TOKEN: "change-me-updater-token"      # >>> CHANGE <<< any long random text; the same one as in the updater (install.sh does it)
     ports:
       - "8090:8080"                                 # the portal: http://<IP>:8090 — do NOT forward this port on your router
     volumes:
@@ -66,6 +87,7 @@ services:
     networks:
       - zomboid
       - guard
+      - updates
     cap_drop: [ALL]
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]          # only what is needed to edit and restore the server's files
     security_opt: ["no-new-privileges:true"]
@@ -93,10 +115,34 @@ services:
     networks:
       - guard
 
+  # --- The updater ----------------------------------------------------------
+  # Does NOTHING by itself. When you press "Update now" in the portal it downloads the newest
+  # portal image and restarts ONLY the portal with it. It never touches the game or your world.
+  # It has no open ports: only the portal can reach it, and only with the secret token.
+  # Do not want it? Delete this block (and the 2 UPDATER_ lines above): everything else works the same.
+  updater:
+    image: nickfedor/watchtower:latest
+    container_name: zomboid-updater
+    restart: unless-stopped
+    command: ["--http-api-update", "--label-enable", "--cleanup"]
+    environment:
+      WATCHTOWER_HTTP_API_TOKEN: "change-me-updater-token"   # >>> CHANGE <<< the same text as UPDATER_TOKEN above
+      TZ: "America/New_York"
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - updates
+
 networks:
   zomboid: {}
   guard:
     internal: true
+  updates: {}                                       # only the portal and the updater are here
 
 # Shows the portal nicely in ZimaOS / CasaOS (ignored everywhere else).
 x-casaos:

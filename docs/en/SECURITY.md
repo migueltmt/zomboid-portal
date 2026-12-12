@@ -21,6 +21,10 @@
 | Files page | Reaches only two folders: the server's data and the backups. `..`, absolute paths and links that point outside are refused; deleting a link never deletes what it points to. Saving a file keeps a `.bak` copy. |
 | Minimal container rights | All Linux capabilities are dropped except the three needed to edit the server's files; `no-new-privileges`. |
 
+## The updater
+
+The `updater` container needs the full Docker socket (it must re-create the portal container), so treat it with care. It is limited like this: it has no published ports and sits on its own network shared only with the portal; it answers only with the secret token (`install.sh` makes a random one); it is told to touch only containers with the label `com.centurylinklabs.watchtower.enable=true`, which only the portal has; it does nothing unless the portal asks. Do not want it? Delete the `updater` block and the two `UPDATER_` lines: the Dashboard then shows the two update commands instead of the button. The portal contacts GitHub only to read a one-line version number (set `UPDATE_CHECK=0` to stop that).
+
 ## The docker guard
 
 To stop, start and restart the game, show its CPU/RAM use and limit its CPU cores, the portal needs Docker. Giving it the Docker socket directly would give it control of the **whole computer**. Instead, the `docker-guard` container ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)) sits in between and allows exactly these requests, and only for the `zomboid-server` container:

@@ -201,6 +201,84 @@
     draw();
   }
 
+  // ---------------------------------------------------------------- dashboard: portal updates
+  const pv = $("#portal-ver");
+  if (pv) {
+    const pill = $("#upd-pill"), act = $("#upd-act"), sub = $("#upd-sub"), btn = $("#upd-now");
+    const show = (j) => {
+      const nw = !!j.available;
+      pill.hidden = !nw; act.hidden = !nw;
+      pill.textContent = nw ? T("upd_new", { v: j.latest }) : "";
+      sub.textContent = nw ? T("upd_available_sub", { v: j.latest }) : j.latest ? T("upd_uptodate") : j.error === "off" ? "" : T("upd_check_failed");
+    };
+    async function check() {
+      try { const r = await fetch("/api/update", { headers: { "X-CSRF-Token": CSRF } }); const j = await r.json(); if (j && j.ok !== false) show(j); } catch (e) { /* offline */ }
+    }
+    check();
+    if (btn) btn.addEventListener("click", async () => {
+      if ((await ask({ title: T("ask_update_portal"), text: T("ask_update_portal_text"), ok: T("btn_update_now") })) === null) return;
+      const before = pv.dataset.current;
+      try { const j = await api("/api/update", {}); toast(j.msg); } catch (e) { return; }
+      btn.disabled = true; sub.textContent = T("upd_working"); document.body.dataset.dirty = "1";
+      const t0 = Date.now();
+      const wait = async () => {
+        try {
+          const r = await fetch("/api/update", { headers: { "X-CSRF-Token": CSRF } });
+          const j = r.ok ? await r.json() : null;
+          if (j && j.current && j.current !== before) { location.reload(); return; }
+        } catch (e) { /* restarting: expected */ }
+        if (Date.now() - t0 > 240000) { document.body.dataset.dirty = ""; btn.disabled = false; sub.textContent = T("upd_still_old"); return; }
+        setTimeout(wait, 4000);
+      };
+      setTimeout(wait, 6000);
+    });
+  }
+
+  // ---------------------------------------------------------------- dashboard: game version
+  const gf = $("#game-form");
+  if (gf) {
+    const PRESET = { stable: "public", b41: "b41multiplayer" };
+    const RE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$/;
+    const modeOf = (b) => (b === PRESET.stable ? "stable" : b === PRESET.b41 ? "b41" : "other");
+    let saved = { branch: gf.dataset.branch, auto: gf.dataset.auto === "1" };
+    let mode = modeOf(saved.branch), name = mode === "other" ? saved.branch : "", auto = saved.auto;
+    const crossing = () => (mode === "b41") !== (gf.dataset.appliedKind === "b41");
+    const branch = () => (mode === "other" ? name.trim() : PRESET[mode]);
+    const draw = () => {
+      $$("#branches button").forEach((b) => b.setAttribute("aria-checked", modeOf(b.dataset.b) === mode ? "true" : "false"));
+      $("#other-b").hidden = mode !== "other";
+      $("#branch-warn").hidden = !crossing();
+      const valid = RE.test(branch());
+      const clean = branch() === saved.branch && auto === saved.auto;
+      $("#game-save").disabled = clean || !valid; $("#game-discard").disabled = clean;
+      document.body.dataset.dirty = clean ? "" : "1";
+    };
+    $("#branches").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-b]"); if (!b) return;
+      mode = modeOf(b.dataset.b); draw(); if (mode === "other") $("#branch-name").focus();
+    });
+    $("#branch-name").addEventListener("input", (e) => { name = e.target.value; draw(); });
+    $("#game-auto").addEventListener("change", (e) => { auto = e.target.checked; draw(); });
+    $("#game-discard").addEventListener("click", () => {
+      mode = modeOf(saved.branch); name = mode === "other" ? saved.branch : ""; auto = saved.auto;
+      $("#branch-name").value = name; $("#game-auto").checked = auto; draw();
+    });
+    $("#game-save").addEventListener("click", async () => {
+      const body = {}, b = branch();
+      if (auto !== saved.auto) body.auto = auto;
+      if (b !== saved.branch) {
+        const ok = await ask({ title: T("ask_game_branch", { name: b }), text: crossing() ? T("ask_game_41_text") : T("ask_game_branch_text"), ok: T("btn_save_changes"), danger: crossing() });
+        if (ok === null) return;
+        body.branch = b;
+      }
+      let j;
+      try { j = await api("/api/game", body); } catch (e) { return; }
+      saved = { branch: b, auto }; document.body.dataset.dirty = ""; draw();
+      if (j.job) pollJobSoon(); else toast(j.msg);
+    });
+    draw();
+  }
+
   if (page === "players") {
     let tab = "online", sel = null;
     const rows = $$("#plist tbody tr");

@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 
 
 def env(name: str, default=None):
@@ -19,6 +19,13 @@ def env(name: str, default=None):
 PZ_CONTAINER = env("PZ_CONTAINER", "zomboid-server")
 # How to reach Docker: the filtered "docker guard" by default. unix:///path also works.
 DOCKER_HOST = env("DOCKER_HOST", "tcp://zomboid-docker-guard:2375")
+
+# The updater container (optional): powers the "Update now" button for the portal itself.
+UPDATER_URL = env("UPDATER_URL", "").rstrip("/")
+UPDATER_TOKEN = env("UPDATER_TOKEN", "")
+# Where the newest portal version number is published (a plain text file on GitHub).
+LATEST_URL = env("LATEST_VERSION_URL", "https://raw.githubusercontent.com/migueltmt/zomboid-portal/main/VERSION")
+UPDATE_CHECK = env("UPDATE_CHECK", "1") == "1"       # set to 0 so the portal never contacts GitHub
 
 # Folders (volumes) inside the portal container.
 PZ_DATA = Path(env("PZ_DATA_DIR", "/zomboid"))          # the server's Zomboid folder

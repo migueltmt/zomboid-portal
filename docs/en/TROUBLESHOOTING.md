@@ -35,6 +35,14 @@ The Dashboard says *No Docker access* and Stop/Start/Restore do not work.
 
 Everything else in the portal (players, options, mods, console, manual backups) works without the guard; only stop/start/restore need it.
 
+## "Update now" does nothing / "the updater does not answer"
+
+Check `docker ps`: `zomboid-updater` must be running. Its token must be the same text in `UPDATER_TOKEN` (portal) and `WATCHTOWER_HTTP_API_TOKEN` (updater). If the new version is announced but the update changes nothing, the new image is still being built on GitHub: wait a few minutes. Or update by hand: `docker compose pull portal && docker compose up -d portal`.
+
+## The RAM meter shows less than the limit
+
+That is normal now: the game starts with 1 GB and grows up to the limit you set. Java keeps what it took, so after hours of play the number stays high.
+
 ## Friends cannot join
 
 * From outside, they need your **public** IP and port 16261. Check [whatismyip.com](https://www.whatismyip.com/).

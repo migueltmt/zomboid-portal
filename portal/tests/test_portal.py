@@ -220,6 +220,105 @@ def test_files_browse_edit_upload_and_stay_inside(client):
 
 
 
+def test_game_version_branch_and_start_stop_buttons(client):
+    from zportal import config, gameversion
+    page = client.get("/").get_data(as_text=True)
+    assert 'data-act="start"' in page and 'data-act="stop"' in page and "42.22.2" in page
+    g = gameversion.settings()
+    assert g["branch"] == "public" and g["version"] == "42.22.2" and g["auto"] and not g["pending"]
+    # names that are not a plain branch name are refused
+    for bad in ("x; rm -rf /", "", "../a", "a" * 41):
+        assert not post(client, "/api/game", {"branch": bad}).get_json()["ok"]
+    # update-at-start switch
+    assert post(client, "/api/game", {"auto": False}).get_json()["ok"]
+    assert (config.PZ_DATA / ".portal" / "update").read_text().strip() == "0" and not gameversion.settings()["auto"]
+    assert post(client, "/api/game", {"auto": True}).get_json()["ok"] and gameversion.settings()["auto"]
+    # changing the branch: a backup first, then the files the start-up wrapper reads
+    n = len(list(config.BACKUPS.glob("safety-*.zip")))
+    r = post(client, "/api/game", {"branch": "b41multiplayer"}).get_json()
+    assert r["ok"] and r["job"] and wait_job(client)["state"] == "done"
+    assert len(list(config.BACKUPS.glob("safety-*.zip"))) == n + 1
+    d = config.PZ_DATA / ".portal"
+    assert (d / "branch").read_text().strip() == "b41multiplayer" and (d / "update-once").exists()
+    g = gameversion.settings()
+    assert g["pending"] and g["crosses_build"] and g["kind"] == "b41" and g["applied"] == "public"
+    assert "b41multiplayer" in client.get("/").get_data(as_text=True)
+    # the restart applies it and the one-time update flag is cleared
+    assert post(client, "/api/action", {"act": "restart"}).get_json()["ok"] and wait_job(client)["state"] == "done"
+    g = gameversion.settings()
+    assert not g["pending"] and g["applied"] == "b41multiplayer" and not (d / "update-once").exists()
+    # back to stable (same build family as before): no warning
+    post(client, "/api/game", {"branch": "public"})
+    assert wait_job(client)["state"] == "done" and gameversion.settings()["pending"]
+
+
+def test_portal_update_check_and_button(client, monkeypatch):
+    import http.server
+    import threading
+    import time
+    from zportal import config, store, updates
+
+    class Resp:
+        def __init__(self, data):
+            self.data = data
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, n=-1):
+            return self.data
+
+    answer = {"v": b"9.9.9\n"}
+    monkeypatch.setattr(updates.urllib.request, "urlopen", lambda req, timeout=0: Resp(answer["v"]))
+    updates.FILE.unlink(missing_ok=True)
+    j = client.get("/api/update").get_json()
+    assert j["ok"] and j["latest"] == "9.9.9" and j["available"] and not j["can_update"] and j["current"] == config.VERSION
+    assert "9.9.9" in client.get("/").get_data(as_text=True)          # the dashboard shows the cached answer
+    # an answer that is not a version number is ignored; the old one stays
+    store.write_json(updates.FILE, {"latest": "1.0.0", "epoch": 0})
+    answer["v"] = b"<html>oops</html>"
+    j = client.get("/api/update?force=1").get_json()
+    assert j["latest"] == "1.0.0" and not j["available"] and j["error"]
+    # the button needs the updater
+    assert not post(client, "/api/update", {}).get_json()["ok"]
+    seen = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(401); self.end_headers()
+
+        def do_POST(self):
+            seen.append((self.path, self.headers.get("Authorization")))
+            self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setattr(config, "UPDATER_URL", f"http://127.0.0.1:{srv.server_address[1]}")
+    monkeypatch.setattr(config, "UPDATER_TOKEN", "tok-123")
+    assert post(client, "/api/update", {}).get_json()["ok"]
+    for _ in range(30):
+        if seen:
+            break
+        time.sleep(0.1)
+    assert seen == [("/v1/update", "Bearer tok-123")]
+    srv.shutdown()
+    monkeypatch.setattr(config, "UPDATER_URL", "http://127.0.0.1:1")   # nothing there
+    r = post(client, "/api/update", {})
+    assert r.status_code == 502 and not r.get_json()["ok"]
+
+
+def test_version_file_matches_code():
+    from pathlib import Path
+    from zportal import config
+    assert (Path(__file__).resolve().parents[2] / "VERSION").read_text().strip() == config.VERSION
+
+
 def test_login_lockout(app):
     c = app.test_client()
     for _ in range(5):
