@@ -2,6 +2,12 @@
 
 Each version has a GitHub Release with these same notes. / Cada versión tiene su Release en GitHub con estas mismas notas.
 
+## 1.5.2
+
+**English:** Problems no longer reports "AdvancedAnimator … visitFileFailed" when the game only looks in a mod's optional folder that does not exist (for example `media/actiongroups` in CHOPPERS). That is normal and harmless. Missing *files* (like DAMN Lib's animation files) are still reported. Just update the portal.
+
+**Español:** Problemas ya no avisa de "AdvancedAnimator … visitFileFailed" cuando el juego solo busca una carpeta opcional de un mod que no existe (por ejemplo `media/actiongroups` en CHOPPERS). Es normal e inofensivo. Los *archivos* que faltan (como los de animación de DAMN Lib) se siguen avisando. Solo actualiza el portal.
+
 ## 1.5.1
 
 **English:** the game prints the admin password in clear text when it starts; the portal now hides passwords in the log viewer, in Problems and in "Copy report". Problems also checks three settings the game image warns about: **Soft Reset** turned on (it can crash the server), a server name with spaces or special characters (the admin account fails) and a mod list in the server's `.ini` that differs from the Mods page. The harmless "Sanitizing container name" message no longer shows as a problem. The mod screens now say a new mod may need a second restart. New guide notes: only UDP 16261 and 16262 are needed on Build 42 (8766/8767 are optional), `FORCESTEAMCLIENTSOUPDATE` for Workshop downloads, and turning off updates at every start for faster restarts. Just update the portal (no compose change).

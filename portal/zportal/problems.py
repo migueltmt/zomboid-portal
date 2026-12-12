@@ -152,6 +152,15 @@ def _config(listed):
     return out
 
 
+def _missing_folder(window) -> bool:
+    """True when the error is only 'this folder does not exist' (a path with no file extension)."""
+    for ln in window:
+        m = re.search(r"NoSuchFileException:\s*(\S+)", ln)
+        if m:
+            return "." not in m.group(1).rstrip("/").rsplit("/", 1)[-1]
+    return False
+
+
 def analyze(lines, listed):
     """Group the error lines of a log. Returns a list of problem groups, worst first."""
     groups = {}
@@ -164,6 +173,8 @@ def analyze(lines, listed):
         if not (head_ok or fatal):
             continue
         window = lines[max(0, i - 1): min(n, i + 1 + AFTER)]
+        if "visitfilefailed" in low and _missing_folder(window):
+            continue  # the game looks in a mod's optional folder (like media/actiongroups) and it is not there: harmless
         if fatal and "fatal error" in low:
             kind, example = "java", ""
         else:

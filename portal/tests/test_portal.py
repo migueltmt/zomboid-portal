@@ -491,3 +491,14 @@ def test_problems_config_checks(client, monkeypatch):
     monkeypatch.setattr(server, "info", fake_info)
     kinds = {p["kind"] for p in problems._config([])}
     assert {"soft_reset", "bad_name"} <= kinds
+
+
+def test_problems_ignores_missing_optional_folder():
+    from zportal import problems
+    lines = ["LOG  : General f:0 st:1> version=42.22.2 3d39148846",
+             "ERROR: General      f:0 st:157,825,018> AdvancedAnimator$1.visitFileFailed> Exception thrown",
+             "\tjava.nio.file.NoSuchFileException: /home/steam/pz-dedicated/steamapps/workshop/content/108600/3852406214/mods/Chopper/common/media/actiongroups at UnixException.translateToIOException(null:-1).",
+             "\tStack trace:"]
+    assert problems.analyze(lines, []) == []
+    lines[2] = lines[2].replace("actiongroups", "animsets/x.xml")
+    assert len(problems.analyze(lines, [])) == 1
