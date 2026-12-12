@@ -35,6 +35,14 @@ El Panel dice *Sin acceso a Docker* y Detener/Arrancar/Restaurar no funcionan.
 
 Todo lo demás del portal (jugadores, opciones, mods, consola, backups manuales) funciona sin el portero; solo detener/arrancar/restaurar lo necesitan.
 
+## "Actualizar ahora" no hace nada / "el actualizador no responde"
+
+Mira `docker ps`: `zomboid-updater` debe estar encendido. Su token debe ser el mismo texto en `UPDATER_TOKEN` (portal) y `WATCHTOWER_HTTP_API_TOKEN` (actualizador). Si anuncia versión nueva pero no cambia nada, la imagen nueva aún se está construyendo en GitHub: espera unos minutos. O actualiza a mano: `docker compose pull portal && docker compose up -d portal`.
+
+## El medidor de RAM marca menos que el límite
+
+Es normal: el juego arranca con 1 GB y crece hasta el límite que pusiste. Java se queda con lo que tomó, así que tras horas de juego el número se mantiene alto.
+
 ## Mis amigos no pueden entrar
 
 * Desde fuera necesitan tu IP **pública** y el puerto 16261. Mírala en [whatismyip.com](https://www.whatismyip.com/).

@@ -44,6 +44,10 @@ Cómo funciona: el compose arranca el juego con un pequeño envoltorio. Si exist
 
 Para volver al valor `MEMORY` del compose, borra `.portal/memory` de los datos del servidor y reinicia.
 
+## Versión del juego y actualizaciones (desde el Panel)
+
+Mira [Actualizar → Versión del juego](ACTUALIZAR.md#versión-del-juego). Por dentro el portal escribe archivos pequeños (`branch`, `update`, `memory`) en la carpeta `.portal` del servidor y el arranque del juego en `docker-compose.yml` los lee. RAM: el juego arranca con 1 GB (`MIN_MEMORY`) y puede crecer hasta el valor que elijas (`MAX_MEMORY`).
+
 ## Puertos
 
 | Puerto | Lo usa | Cambiarlo |

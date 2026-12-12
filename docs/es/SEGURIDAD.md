@@ -21,6 +21,10 @@
 | Página Archivos | Solo llega a dos carpetas: los datos del servidor y los backups. Se rechazan `..`, rutas absolutas y enlaces que apunten afuera; borrar un enlace nunca borra a lo que apunta. Al guardar un archivo queda una copia `.bak`. |
 | Permisos mínimos | El contenedor no tiene permisos especiales de Linux salvo los tres necesarios para editar los archivos del servidor; `no-new-privileges`. |
 
+## El actualizador
+
+El contenedor `updater` necesita el socket completo de Docker (tiene que volver a crear el contenedor del portal), así que hay que tratarlo con cuidado. Está limitado así: no publica puertos y está en su propia red, compartida solo con el portal; responde solo con el token secreto (`install.sh` crea uno aleatorio); solo toca contenedores con la etiqueta `com.centurylinklabs.watchtower.enable=true`, que solo tiene el portal; no hace nada si el portal no se lo pide. ¿No lo quieres? Borra el bloque `updater` y las dos líneas `UPDATER_`: el Panel mostrará los dos comandos en vez del botón. El portal solo contacta con GitHub para leer un número de versión de una línea (pon `UPDATE_CHECK=0` para evitarlo).
+
 ## El portero de Docker
 
 Para detener, arrancar y reiniciar el juego, mostrar su uso de CPU/RAM y limitar sus núcleos, el portal necesita Docker. Darle el socket de Docker directamente le daría el control de **todo el equipo**. En su lugar, el contenedor `docker-guard` ([wollomatic/socket-proxy](https://github.com/wollomatic/socket-proxy)) se pone en medio y deja pasar exactamente esto, y solo para el contenedor `zomboid-server`:
