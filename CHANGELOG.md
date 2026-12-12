@@ -1,0 +1,51 @@
+# Changelog
+
+Each version has a GitHub Release with these same notes. / Cada versión tiene su Release en GitHub con estas mismas notas.
+
+## 1.4.0
+
+**English**
+- Dashboard: **Start**, **Stop** and **Restart** buttons (enabled according to the server's state, with confirmation).
+- Dashboard: shows the **game version** (for example 42.22.2) and lets you choose the Steam branch (Stable, Build 41 or another one). A backup is made first; it applies on restart. Switch to update the game at every start.
+- Dashboard: **new portal version notice** with an **Update now** button, powered by a new optional `updater` container (no open ports, only touches the portal).
+- RAM: the game now starts with 1 GB and grows up to the chosen limit, so the meter shows real use instead of a fixed reservation. Labels now say "RAM in use / limit".
+- `install.sh` creates the updater's random token. New `VERSION` file and `CHANGELOG.md`; releases are created automatically.
+- **Upgrading from 1.3:** copy the new `docker-compose.yml` (see docs/en/UPDATING.md).
+
+**Español**
+- Panel: botones **Arrancar**, **Detener** y **Reiniciar** (se activan según el estado del servidor y piden confirmación).
+- Panel: muestra la **versión del juego** (por ejemplo 42.22.2) y deja elegir la rama de Steam (Estable, Build 41 u otra). Antes se hace un backup; se aplica al reiniciar. Interruptor para actualizar el juego en cada arranque.
+- Panel: **aviso de versión nueva del portal** con botón **Actualizar ahora**, con un contenedor `updater` nuevo y opcional (sin puertos abiertos, solo toca el portal).
+- RAM: el juego arranca con 1 GB y crece hasta el límite elegido, así el medidor muestra el uso real y no una reserva fija. Los textos dicen "RAM en uso / límite".
+- `install.sh` crea el token aleatorio del actualizador. Archivos nuevos `VERSION` y `CHANGELOG.md`; los releases se crean solos.
+- **Si vienes de la 1.3:** copia el `docker-compose.yml` nuevo (mira docs/es/ACTUALIZAR.md).
+
+## 1.3.0
+
+**English:** new **Files** page: browse the server's folder and the backups, edit text files (a `.bak` copy is kept), upload, download, rename, delete and create folders. Nothing else on the computer can be reached.
+
+**Español:** página nueva **Archivos**: ver la carpeta del servidor y los backups, editar archivos de texto (se guarda una copia `.bak`), subir, descargar, renombrar, borrar y crear carpetas. Nada más del equipo es accesible.
+
+## 1.2.0
+
+**English:** on ZimaOS the data lives in normal folders (`/DATA/AppData/zomboid-portal/{server,portal,backups}`) that show up in the Files app. `install.sh` detects ZimaOS; new `docker-compose.zimaos.yml`.
+
+**Español:** en ZimaOS los datos están en carpetas normales (`/DATA/AppData/zomboid-portal/{server,portal,backups}`) que se ven en la app Archivos. `install.sh` detecta ZimaOS; nuevo `docker-compose.zimaos.yml`.
+
+## 1.1.1
+
+**English:** fixed "Internal Server Error / no secret key" on first start (two workers raced to create the key).
+
+**Español:** corregido el "Internal Server Error / no secret key" en el primer arranque (dos procesos competían por crear la clave).
+
+## 1.1.0
+
+**English:** live CPU and RAM use on the Dashboard, and a card to change the server's RAM and CPU cores.
+
+**Español:** uso de CPU y RAM en vivo en el Panel, y una tarjeta para cambiar la RAM y los núcleos de CPU del servidor.
+
+## 1.0.0
+
+**English:** first version: Project Zomboid Build 42 server + web control panel + docker guard in one compose, installer, English and Spanish docs.
+
+**Español:** primera versión: servidor de Project Zomboid Build 42 + panel web + portero de Docker en un solo compose, instalador y documentación en inglés y español.

@@ -1,0 +1,38 @@
+name: Release
+
+# Publishes a GitHub Release for every version in CHANGELOG.md that has none yet, with that version's
+# notes. The commit of each release is the one whose message starts with "<version>:".
+# So: to release, raise VERSION (and portal/zportal/config.py), add a section to CHANGELOG.md, push.
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, CHANGELOG.md]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create the missing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current="$(tr -d '[:space:]' < VERSION)"
+          [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "VERSION is not x.y.z"; exit 1; }
+          grep -E '^## [0-9]+\.[0-9]+\.[0-9]+$' CHANGELOG.md | sed 's/^## //' | sort -V > versions.txt
+          while read -r v; do
+            if gh release view "v$v" >/dev/null 2>&1; then continue; fi
+            sha="$(git log --format=%H -E --grep="(^|[[:space:]])${v//./\\.}:" -n 1 || true)"
+            [ -n "$sha" ] || { [ "$v" = "$current" ] && sha="$GITHUB_SHA" || { echo "no commit found for $v, skipped"; continue; }; }
+            awk -v v="$v" '$0 ~ "^## "v"$" {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+            printf '\nImage: `ghcr.io/%s`\n' "${GITHUB_REPOSITORY}" >> notes.md
+            latest=--latest=false; [ "$v" = "$current" ] && latest=--latest
+            echo "Creating v$v at $sha"
+            gh release create "v$v" --target "$sha" --title "zomboid-portal $v" --notes-file notes.md "$latest"
+          done < versions.txt

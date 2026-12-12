@@ -319,6 +319,13 @@ def test_version_file_matches_code():
     assert (Path(__file__).resolve().parents[2] / "VERSION").read_text().strip() == config.VERSION
 
 
+def test_changelog_has_the_current_version():
+    from pathlib import Path
+    from zportal import config
+    text = (Path(__file__).resolve().parents[2] / "CHANGELOG.md").read_text()
+    assert f"\n## {config.VERSION}\n" in text
+
+
 def test_login_lockout(app):
     c = app.test_client()
     for _ in range(5):
