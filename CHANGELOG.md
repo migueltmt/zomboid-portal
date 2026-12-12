@@ -2,6 +2,12 @@
 
 Each version has a GitHub Release with these same notes. / Cada versión tiene su Release en GitHub con estas mismas notas.
 
+## 1.4.1
+
+**English:** fixed importing the compose file in ZimaOS ("invalid interpolation format"): the game's start-up script now lives in a file the portal keeps in the server's `.portal` folder, so `docker-compose.yml` has no `$` signs. **Upgrading from 1.4.0:** copy the new `docker-compose.yml` (only the `entrypoint:` of `zomboid` changed).
+
+**Español:** corregido el error al importar el compose en ZimaOS ("invalid interpolation format"): el script de arranque del juego ahora es un archivo que el portal guarda en la carpeta `.portal` del servidor, así `docker-compose.yml` ya no tiene signos `$`. **Si vienes de la 1.4.0:** copia el `docker-compose.yml` nuevo (solo cambió el `entrypoint:` de `zomboid`).
+
 ## 1.4.0
 
 **English**

@@ -27,35 +27,17 @@ services:
       FORCEUPDATE: "1"                              # download the game's latest version every time it starts (switch it in the portal)
       SELF_MANAGED_MODS: "true"                     # lets the portal manage mods. Keep it "true"
       TZ: "America/New_York"                        # your time zone (list: https://en.wikipedia.org/wiki/List_of_tz_database_time_zones)
-    # Starts the game normally, but first reads what you chose in the portal's Dashboard (small files in
-    # the game's .portal folder; anything that does not look right is ignored):
-    #   memory  -> the most RAM the game may use, like "6144m". It starts with 1 GB and grows up to that.
+    # Starts the game through a small script that the portal keeps in the game's data folder
+    # (.portal/start.sh). It reads what you chose in the portal's Dashboard:
+    #   memory  -> the most RAM the game may use. It starts with 1 GB and grows up to that.
     #   branch  -> the game version to download from Steam ("public" is the normal one).
     #   update  -> "0" to not download updates when it starts.
+    # Before the portal has written the script (first start ever) the game just starts normally.
+    # (No dollar signs here on purpose: ZimaOS cannot import them.)
     entrypoint:
       - /bin/bash
       - -c
-      - |
-        d=/home/steam/Zomboid/.portal
-        m="$${MEMORY:-4096m}"
-        if [ -f "$$d/memory" ]; then
-          x=$$(head -c 16 "$$d/memory" | tr -d '[:space:]')
-          if [[ "$$x" =~ ^[0-9]{3,6}m$$ ]]; then m="$$x"; fi
-        fi
-        if [[ "$$m" =~ ^([0-9]+)m$$ ]]; then
-          n="$${BASH_REMATCH[1]}"
-          if [ "$$n" -ge 2048 ]; then lo=1024; else lo=$$((n / 2)); fi
-          export MIN_MEMORY="$${lo}m" MAX_MEMORY="$$m"; unset MEMORY
-          echo "[portal] RAM for the game: from $${lo}m up to $$m"
-        fi
-        if [ -f "$$d/branch" ]; then
-          b=$$(head -c 41 "$$d/branch" | tr -d '[:space:]')
-          if [[ "$$b" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,39}$$ ]]; then export STEAMAPPBRANCH="$$b"; echo "[portal] game version (Steam branch): $$b"; fi
-        fi
-        if [ -f "$$d/update" ] && [ "$$(head -c 1 "$$d/update")" = "0" ]; then export FORCEUPDATE=0; fi
-        if [ -f "$$d/update-once" ]; then export FORCEUPDATE=1; fi
-        exec /server/scripts/entry.sh "$$@"
-      - zomboid
+      - "[ -f /home/steam/Zomboid/.portal/start.sh ] && exec /bin/bash /home/steam/Zomboid/.portal/start.sh; exec /server/scripts/entry.sh"
     ports:
       - "16261:16261/udp"                           # game port: forward it on your router for friends outside your home
       - "16262:16262/udp"                           # game port: forward it on your router too

@@ -44,6 +44,28 @@ def _remove(name: str) -> None:
         pass
 
 
+def install_wrapper() -> bool:
+    """Put the start-up script where the game container's entrypoint looks for it (.portal/start.sh).
+    It is rewritten when it differs, so portal updates also update it. Returns True if it wrote."""
+    from pathlib import Path
+    src = Path(__file__).with_name("start.sh").read_text()
+    try:
+        if _read_all("start.sh") == src:
+            return False
+        _write("start.sh", src.rstrip("\n"))
+        (_dir() / "start.sh").chmod(0o755)
+        return True
+    except OSError:
+        return False
+
+
+def _read_all(name: str) -> str:
+    try:
+        return (_dir() / name).read_text()
+    except OSError:
+        return ""
+
+
 def kind(branch: str) -> str:
     """'stable', 'b41' or 'other' (for the label and the warning when going between 41 and 42)."""
     b = (branch or STABLE).lower()
