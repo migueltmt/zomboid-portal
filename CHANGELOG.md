@@ -2,6 +2,12 @@
 
 Each version has a GitHub Release with these same notes. / Cada versión tiene su Release en GitHub con estas mismas notas.
 
+## 1.4.3
+
+**English:** fixed "Internal Server Error" after adding a Workshop mod. Steam sends the mod's size and update time as text, and the Mods page tried to do maths on it. Mods already added keep working: the portal now reads those values safely. Just update the portal (no compose change).
+
+**Español:** corregido el "Internal Server Error" al agregar un mod del Workshop. Steam manda el tamaño y la fecha de actualización del mod como texto y la página de Mods intentaba hacer cuentas con eso. Los mods que ya agregaste siguen funcionando: el portal ahora lee esos valores de forma segura. Solo actualiza el portal (el compose no cambia).
+
 ## 1.4.2
 
 **English:** the "Hide noise" switch in Console & logs now also hides the harmless messages every Build 42 start prints (missing icons and sounds, map data warnings). Real errors still show.

@@ -101,6 +101,32 @@ def test_mods_lines_b42(client, monkeypatch):
     assert DOCKER.running
 
 
+def test_mods_page_survives_steam_text_numbers(client, monkeypatch):
+    """Steam sends file_size and times as text; a mod added from a real answer must not break the page."""
+    import json as _json
+    from zportal import mods, store
+
+    class Resp:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self):
+            return _json.dumps({"response": {"publishedfiledetails": [{
+                "result": 1, "publishedfileid": "3000000001", "title": "Better Sorting", "file_size": "1200000",
+                "time_updated": "1700000000", "consumer_app_id": 108600, "preview_url": "https://x/y.jpg",
+                "description": "Mod ID: BetterSorting", "tags": [{"tag": "Build 42"}]}]}}).encode()
+
+    monkeypatch.setattr(mods.urllib.request, "urlopen", lambda *a, **k: Resp())
+    assert post(client, "/api/mods/add", {"wid": "3000000001", "mod_ids": ["BetterSorting"]}).get_json()["ok"]
+    assert client.get("/mods").status_code == 200
+    # a mods.json written by an older portal version with text numbers must also render
+    data = store.read_json(mods.FILE, {})
+    data["mods"][0]["size"] = "1200000"
+    data["mods"][0]["updated"] = "1700000000"
+    store.write_json(mods.FILE, data)
+    assert client.get("/mods").status_code == 200
+    assert client.get("/").status_code == 200
+
+
 def test_backup_restore_cycle(client):
     world = ROOT / "zomboid/Saves/Multiplayer/TestServer/map/map_1_1.bin"
     world.write_text("world-v1")
@@ -370,3 +396,4 @@ def test_secret_key_same_for_workers_started_together(tmp_path, monkeypatch):
 def _key_worker(q):
     from zportal import security
     q.put(security.secret_key())
+

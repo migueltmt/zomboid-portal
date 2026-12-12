@@ -28,6 +28,14 @@ def workshop_id(text: str) -> str:
     return m.group(1)
 
 
+def _num(value) -> int:
+    """Steam sends sizes and times as text ("1200000"); keep them as whole numbers."""
+    try:
+        return max(0, int(float(value)))
+    except (TypeError, ValueError):
+        return 0
+
+
 def _clean(s):
     return re.sub(r"\[/?[a-z0-9=\"' ]+\]", "", s or "", flags=re.I).strip()
 
@@ -62,8 +70,8 @@ def lookup(wid: str) -> dict:
     tags = [t.get("tag", "") for t in det.get("tags", [])]
     has42 = any("42" in t for t in tags)
     has41 = any("41" in t for t in tags)
-    return {"wid": wid, "title": det.get("title") or wid, "size": det.get("file_size") or 0,
-            "updated": det.get("time_updated") or 0, "preview": det.get("preview_url", ""),
+    return {"wid": wid, "title": det.get("title") or wid, "size": _num(det.get("file_size")),
+            "updated": _num(det.get("time_updated")), "preview": det.get("preview_url", ""),
             "mod_ids": mod_ids, "maps": maps, "tags": tags,
             "b42": True if has42 else (False if has41 else None)}
 
@@ -78,6 +86,9 @@ def state() -> dict:
         data = _default()
         _import_from_ini(data)
         store.write_json(FILE, data)
+    for m in data.get("mods", []):  # lists saved by older versions may hold text numbers
+        m["size"] = _num(m.get("size"))
+        m["updated"] = _num(m.get("updated"))
     return data
 
 
@@ -119,7 +130,7 @@ def add(wid: str, mod_ids: list, info: dict) -> None:
             raise ModError("mod_already")
         data["mods"].insert(0, {"wid": wid, "title": info.get("title", wid), "mod_ids": info.get("mod_ids", []),
                                 "enabled_ids": [m for m in mod_ids if m], "maps": info.get("maps", []), "enabled": True,
-                                "b42": info.get("b42"), "size": info.get("size", 0), "updated": info.get("updated", 0),
+                                "b42": info.get("b42"), "size": _num(info.get("size")), "updated": _num(info.get("updated")),
                                 "isnew": True})
         data["pending"] = True
     _save(fn)
@@ -212,7 +223,7 @@ def check_updates() -> int:
             fresh = lookup(m["wid"])
         except ModError:
             continue
-        if m.get("updated") and fresh["updated"] > m["updated"]:
+        if _num(m.get("updated")) and fresh["updated"] > _num(m.get("updated")):
             changed += 1
 
         def fn(d, wid=m["wid"], fresh=fresh):
