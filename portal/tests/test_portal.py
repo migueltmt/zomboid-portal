@@ -24,7 +24,7 @@ def test_first_run_setup_then_login(app):
 def test_pages_render_in_both_languages(client):
     for lang, word in (("en", "Dashboard"), ("es", "Panel")):
         client.set_cookie("lang", lang)
-        for path in ("/", "/players", "/mods", "/server", "/world", "/console", "/files", "/backups", "/problems", "/versions"):
+        for path in ("/", "/players", "/mods", "/server", "/world", "/console", "/files", "/backups", "/problems", "/versions", "/restarts"):
             r = client.get(path)
             assert r.status_code == 200, (lang, path)
         assert word in client.get("/").get_data(as_text=True)
@@ -517,3 +517,47 @@ def test_versions_page_and_changelog_copy(client):
     html = client.get("/versions").get_data(as_text=True)
     assert "Versiones" in html and "Instalada" in html and "<code>" in html
     assert str(changelog.inline("<b>x</b> **y**")) == "&lt;b&gt;x&lt;/b&gt; <b>y</b>"
+
+
+def test_restart_schedule_and_warnings(client, monkeypatch):
+    from datetime import datetime, timedelta
+    from zportal import config, restarts, jobs, server, store
+    s = restarts.load()
+    s.update(enabled=True, times="04:00 16:00", days=[0, 1, 2, 3, 4, 5, 6], announce=True, handled=None, warned={})
+    t0 = datetime(2026, 12, 14, 3, 0, tzinfo=config.TZ)
+    assert [o.hour for o in restarts.occurrences(s, t0, 3)] == [4, 16, 4]
+    s["days"] = [0]  # Mondays only: 2026-12-14 is a Monday
+    assert restarts.occurrences(s, t0 + timedelta(hours=2), 1)[0].date() == datetime(2026, 12, 14).date() and \
+        restarts.occurrences(s, t0 + timedelta(hours=14), 1)[0].date() == datetime(2026, 12, 21).date()
+    s["days"] = [0, 1, 2, 3, 4, 5, 6]
+    restarts.save(s)
+
+    said, started = [], []
+    clock = {"now": datetime(2026, 12, 14, 3, 29, 50, tzinfo=config.TZ)}
+    monkeypatch.setattr(store, "now", lambda: clock["now"])
+    monkeypatch.setattr(restarts, "_say", lambda text: said.append(text))
+    monkeypatch.setattr(restarts.jobs, "busy", lambda: False)
+    monkeypatch.setattr(restarts.jobs, "start", lambda *a, **k: started.append(a[0]))
+    for at in ((3, 29, 50), (3, 30, 1), (3, 40, 1), (3, 45, 1), (3, 50, 1), (3, 55, 1), (3, 58, 1), (3, 59, 1), (3, 59, 31), (3, 59, 51)):
+        clock["now"] = datetime(2026, 12, 14, *at, tzinfo=config.TZ)
+        restarts.tick()
+        restarts.tick()  # a second tick never repeats a warning
+    got = [w.split("restart in ")[1].split(".")[0] for w in said]
+    assert got == ["30 minutes", "20 minutes", "15 minutes", "10 minutes", "5 minutes", "2 minutes", "1 minute", "30 seconds", "10 seconds"], got
+    assert not started
+    clock["now"] = datetime(2026, 12, 14, 4, 0, 2, tzinfo=config.TZ)
+    restarts.tick()
+    assert started == ["job_name_auto_restart"]
+    restarts.tick()  # the same restart is not started twice
+    assert started == ["job_name_auto_restart"] and restarts.load()["handled"].startswith("2026-12-14T04:00")
+    # a restart missed by more than the grace time is skipped, not run late
+    clock["now"] = datetime(2026, 12, 14, 16, 5, 0, tzinfo=config.TZ)
+    restarts.skipped_check(); restarts.tick()
+    assert started == ["job_name_auto_restart"] and restarts.load()["last_result"].startswith("skipped")
+    # the page and the API
+    r = post(client, "/api/restarts/save", {"enabled": True, "times": "05:00", "days": [1, 2], "announce": False})
+    assert r.get_json()["ok"] and restarts.load()["days"] == [1, 2]
+    assert not post(client, "/api/restarts/save", {"times": "nonsense"}).get_json()["ok"]
+    assert not post(client, "/api/restarts/save", {"times": "05:00", "days": []}).get_json()["ok"]
+    client.set_cookie("lang", "es")
+    assert "Reinicios automáticos" in client.get("/restarts").get_data(as_text=True)

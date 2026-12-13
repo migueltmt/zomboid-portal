@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_restarts') }}{% endblock %}
+{% block main %}
+<header class="top">
+  <div><h1>{{ t('nav_restarts') }}</h1><p>{{ t('restart_sub') }}</p></div>
+</header>
+
+<div class="stats">
+  <div class="card stat"><div class="k">{{ t('restart_next') }}</div><div class="v" id="rs-next-v">{{ fmt_time(next_run) if next_run else '—' }}</div><div class="s" id="rs-next-s">{{ fmt_when(next_run) if next_run else t('restart_sched_off') }}</div></div>
+  <div class="card stat"><div class="k">{{ t('restart_last') }}</div><div class="v">{{ fmt_time(sched.last_run|todt) if sched.last_run else '—' }}</div><div class="s">{{ sched.last_result or t('restart_none') }}</div></div>
+</div>
+
+<section class="card" style="padding:6px 20px 8px" id="rs">
+  <div class="opt"><h2>{{ t('restart_card') }}</h2><label class="sw"><input type="checkbox" name="enabled" aria-label="{{ t('restart_card') }}" {{ 'checked' if sched.enabled }}><span></span></label></div>
+  <div class="opt"><div class="l"><b>{{ t('restart_at') }}</b><div class="d">{{ t('restart_at_hint') }}</div></div><div class="c"><input class="inp" name="times" value="{{ sched.times }}" style="width:180px"></div></div>
+  <div class="opt"><div class="l"><b>{{ t('restart_days') }}</b></div><div class="c" style="gap:10px;flex-wrap:wrap">
+    {% for i in range(7) %}<label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-day="{{ i }}" {{ 'checked' if i in sched.days }}>{{ t('day_' ~ i) }}</label>{% endfor %}</div></div>
+  <div class="opt"><div class="l"><b>{{ t('restart_announce') }}</b><div class="d">{{ t('restart_announce_hint') }}</div></div><label class="sw"><input type="checkbox" name="announce" aria-label="{{ t('restart_announce') }}" {{ 'checked' if sched.announce }}><span></span></label></div>
+  <div class="opt"><div class="l"><b>{{ t('restart_backup') }}</b><div class="d">{{ t('restart_backup_hint') }}</div></div><label class="sw"><input type="checkbox" name="backup_first" aria-label="{{ t('restart_backup') }}" {{ 'checked' if sched.backup_first }}><span></span></label></div>
+  <p class="small mut" style="margin:10px 0 6px">{{ t('restart_notes') }}</p>
+</section>
+{% endblock %}

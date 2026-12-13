@@ -2,6 +2,12 @@
 
 Each version has a GitHub Release with these same notes. / Cada versión tiene su Release en GitHub con estas mismas notas.
 
+## 1.7.0
+
+**English:** new **Restarts** page: restart the server by itself at fixed times of the day, on the days you choose. The players get warnings in the game chat 30, 20, 15, 10, 5, 2 and 1 minute before, then 30 and 10 seconds before. Optional backup before restarting. The next restart shows on the page and on the Dashboard, and each automatic restart is written in the activity list. It is skipped if the server is stopped, and it is not run late if the portal was off or busy (backup, update, restore) at that time. Off by default. Just update the portal (no compose change).
+
+**Español:** nueva página **Reinicios**: reinicia el servidor solo a horas fijas del día, en los días que elijas. Los jugadores reciben avisos en el chat del juego 30, 20, 15, 10, 5, 2 y 1 minuto antes, y luego 30 y 10 segundos antes. Backup opcional antes de reiniciar. El próximo reinicio sale en la página y en el Panel, y cada reinicio automático queda en la lista de actividad. Se salta si el servidor está detenido y no se hace tarde si el portal estaba apagado u ocupado (backup, actualización, restauración) a esa hora. Viene apagado. Solo actualiza el portal (el compose no cambia).
+
 ## 1.6.0
 
 **English:** new **Versions** page in the menu: every version of the portal and what changed in it, in your language, with the installed one marked. When a newer version exists, its notes show as "Available" so you can read what it brings before pressing Update now. Just update the portal (no compose change).

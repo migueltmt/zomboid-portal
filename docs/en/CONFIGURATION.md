@@ -86,3 +86,7 @@ The latest image runs Build 42 (the current stable version). For a Build 41 serv
 ## Language
 
 Every user can switch between English and Español at the bottom of the menu. The first time, the portal follows the browser's language.
+
+## Automatic restarts
+
+Open **Restarts** in the menu, turn it on and choose the times (24-hour, for example `04:00 16:00`) and the days. Times use the `TZ` you set in `docker-compose.yml`. Before each restart the players are warned in the game chat 30, 20, 15, 10, 5, 2 and 1 minute before, then 30 and 10 seconds before (you can turn the warnings off). The restart saves the world first; you can also add a backup. It is skipped if the server is stopped, and it is not run late if the portal was off or busy (backup, update, restore) at that time. The result of the last one shows on the page and in the Dashboard's activity list.

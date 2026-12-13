@@ -24,6 +24,7 @@
 {% if problems_count %}
 <div class="banner" style="background:#2A2310;border-color:#5C4A16;color:#F0D890"><div class="msg">{{ icon('warn', 20) }}<span>{{ t('prob_banner', n=problems_count) }}</span></div><a class="btn" href="/problems">{{ t('prob_see') }}</a></div>
 {% endif %}
+{% if next_restart %}<div class="small mut" style="margin:-4px 0 10px">{{ t('dash_next_restart', when=fmt_when(next_restart)) }} · <a href="/restarts">{{ t('nav_restarts') }}</a></div>{% endif %}
 <section class="stats" aria-label="{{ t('summary') }}">
   <div class="card stat"><div class="k">{{ t('stat_online') }}</div><div class="v">{{ snap.online|length }}</div>
     <div class="s">{{ t('stat_known', n=snap.all|rejectattr('banned')|list|length) }}</div></div>

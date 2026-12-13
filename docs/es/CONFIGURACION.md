@@ -86,3 +86,7 @@ La imagen `latest` trae la 42 (la versión estable actual). Para un servidor de 
 ## Idioma
 
 Cada usuario puede cambiar entre English y Español abajo del menú. La primera vez, el portal sigue el idioma del navegador.
+
+## Reinicios automáticos
+
+Abre **Reinicios** en el menú, actívalo y elige las horas (24 horas, por ejemplo `04:00 16:00`) y los días. Las horas usan el `TZ` que pusiste en `docker-compose.yml`. Antes de cada reinicio se avisa a los jugadores en el chat del juego 30, 20, 15, 10, 5, 2 y 1 minuto antes, y luego 30 y 10 segundos antes (los avisos se pueden apagar). El reinicio guarda el mundo primero; también puedes agregar un backup. Se salta si el servidor está detenido y no se hace tarde si el portal estaba apagado u ocupado (backup, actualización, restauración) a esa hora. El resultado del último sale en la página y en la lista de actividad del Panel.

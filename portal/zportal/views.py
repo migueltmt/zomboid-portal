@@ -4,7 +4,7 @@ import shutil
 
 from flask import Blueprint, abort, g, jsonify, redirect, render_template, request, send_file, session, url_for
 
-from . import (activity, changelog, backups, config, control, dockerapi, files, gameversion, i18n, jobs, logs, mods, options, problems,
+from . import (activity, changelog, backups, config, control, dockerapi, files, gameversion, i18n, jobs, logs, mods, options, problems, restarts,
                players, resources, security, server, store, updates)
 
 bp = Blueprint("views", __name__)
@@ -153,6 +153,33 @@ def _problems_view(force=False):
 @security.login_required
 def problems_page():
     return render_template("problems.html", page="problems", data=_problems_view(force=request.args.get("scan") == "1"))
+
+
+@bp.route("/restarts")
+@security.login_required
+def restarts_page():
+    s = restarts.load()
+    return render_template("restarts.html", page="restarts", sched=s, next_run=restarts.next_time(s),
+                           warns=[w for w in restarts.WARN_SECONDS])
+
+
+@bp.post("/api/restarts/save")
+@security.login_required
+def api_restarts_save():
+    d = request.get_json(silent=True) or {}
+    s = restarts.load()
+    times = str(d.get("times", s["times"]))[:120]
+    days = sorted({int(x) for x in d.get("days", s["days"]) if str(x).isdigit() and 0 <= int(x) <= 6})
+    if not backups.parse_times(times):
+        return fail("err_times")
+    if not days:
+        return fail("err_days")
+    s.update(enabled=bool(d.get("enabled", s["enabled"])), times=times, days=days,
+             announce=bool(d.get("announce", s["announce"])), backup_first=bool(d.get("backup_first", s["backup_first"])))
+    s["warned"] = {}
+    restarts.save(s)
+    nxt = restarts.next_time(s)
+    return ok(next=i18n.fmt_when(g.lang, nxt) if nxt else T("restart_sched_off"))
 
 
 @bp.route("/versions")

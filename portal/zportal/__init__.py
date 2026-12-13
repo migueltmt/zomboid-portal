@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from flask import Flask, g, request
 
-from . import backups, changelog, config, gameversion, i18n, jobs, players, problems, resources, security, server, store
+from . import backups, changelog, restarts, config, gameversion, i18n, jobs, players, problems, resources, security, server, store
 
 
 def create_app():
@@ -41,7 +41,7 @@ def create_app():
                 "fmt_ago": lambda d: i18n.fmt_ago(lang, d), "fmt_time": i18n.fmt_time,
                 "label": lambda item: i18n.label(lang, item), "js_strings": i18n.js_strings(lang),
                 "online_count": len(store.read_json(players.FILE, {}).get("online", [])),
-                "problems_count": problems.summary()}
+                "problems_count": problems.summary(), "next_restart": restarts.next_time()}
 
     gameversion.install_wrapper()
     if config.BACKGROUND:
@@ -65,6 +65,9 @@ def _background():
                 last_poll = time.time()
                 players.poll()
                 resources.keep_cores()
+            lang = store.read_json(config.DATA / "settings.json", {}).get("lang", "en")
+            restarts.skipped_check()
+            restarts.tick(lang)
             s = backups.load_schedule()
             nxt = backups.next_run(s)
             if nxt and store.now() >= nxt and not jobs.busy():
@@ -78,7 +81,7 @@ def _background():
                     pass
         except Exception:  # noqa: BLE001 - the background loop must never die
             pass
-        time.sleep(5)
+        time.sleep(3)
 
 
 app = create_app()

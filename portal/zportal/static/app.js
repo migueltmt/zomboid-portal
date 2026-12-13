@@ -350,6 +350,22 @@
     });
   }
 
+  if (page === "restarts") {
+    const box = $("#rs");
+    async function saveRestarts() {
+      const v = (n) => box.querySelector(`[name="${n}"]`);
+      try {
+        const j = await api("/api/restarts/save", {
+          enabled: v("enabled").checked, times: v("times").value, announce: v("announce").checked,
+          backup_first: v("backup_first").checked, days: $$("[data-day]", box).filter((x) => x.checked).map((x) => Number(x.dataset.day)),
+        });
+        toast(T("restart_saved", { next: j.next }));
+        $("#rs-next-s").textContent = j.next;
+      } catch (e) { /* shown */ }
+    }
+    $$("input", box).forEach((i) => i.addEventListener("change", saveRestarts));
+  }
+
   if (page === "problems") {
     const copy = $("#copy-report");
     if (copy) copy.addEventListener("click", async () => {
